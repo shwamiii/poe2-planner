@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PoE2 1.0 League Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a codex you work in: dense, calm, every line findable.
+   IDEA: the patch notes as a ledger; each line is a record you can file into a build.
+   PICTURE: the filtered ledger itself, with before → after numbers set like a price change.
+   COLOUR and TYPE: slate paper, blood-red accent, brass for numbers; Cinzel titles, Plex text.
+   LAYOUT: sticky tabs; filters left of the ledger on wide screens, a sheet on phones. */
+:root{
+  --bg:#eceef1;--surface:#f9fafb;--sunk:#e2e5ea;--line:#cdd2da;--fg:#1a1e26;--muted:#58606d;
+  --accent:#9a2f2f;--accent-soft:#f3e0df;--brass:#7a5c1f;--brass-soft:#f1e7d1;
+  --ok:#2d6a4f;--ok-soft:#dcefe4;--info:#33557a;--info-soft:#dde7f2;--warn:#9a5b00;--warn-soft:#f6e7cc;
+  --rm:#8f2430;--rm-soft:#f5dde0;--new:#2d6a4f;--new-soft:#dcefe4;--rw:#5b3f8f;--rw-soft:#e9e2f5;
+  --f-display:"Cinzel",Georgia,serif;--f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;--r:8px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111318;--surface:#191c23;--sunk:#0d0f13;--line:#2b303a;--fg:#e8e5de;--muted:#9ca3ae;
+  --accent:#e0806f;--accent-soft:#3b2220;--brass:#d2ae66;--brass-soft:#30281a;
+  --ok:#7cc4a0;--ok-soft:#17302a;--info:#8fb3db;--info-soft:#1b2838;--warn:#e4ad5a;--warn-soft:#33270f;
+  --rm:#ef8f97;--rm-soft:#3a1d22;--new:#7cc4a0;--new-soft:#17302a;--rw:#b9a2e6;--rw-soft:#2a2240;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111318;--surface:#191c23;--sunk:#0d0f13;--line:#2b303a;--fg:#e8e5de;--muted:#9ca3ae;
+  --accent:#e0806f;--accent-soft:#3b2220;--brass:#d2ae66;--brass-soft:#30281a;
+  --ok:#7cc4a0;--ok-soft:#17302a;--info:#8fb3db;--info-soft:#1b2838;--warn:#e4ad5a;--warn-soft:#33270f;
+  --rm:#ef8f97;--rm-soft:#3a1d22;--new:#7cc4a0;--new-soft:#17302a;--rw:#b9a2e6;--rw-soft:#2a2240;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 var(--f-body);overflow-x:clip}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+h1,h2,h3{text-wrap:balance;margin:0}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--surface);border-bottom:1px solid var(--line)}
+header .wrap{padding-block:22px 18px;display:grid;gap:14px}
+.top{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}
+h1{font:700 clamp(28px,4.2vw,42px)/1.05 var(--f-display);letter-spacing:.02em}
+.top>div:first-child{flex:1 1 420px}
+.sub{color:var(--muted);margin-top:6px;max-width:58ch}
+.stats{display:flex;flex-wrap:wrap;gap:8px}
+.stat{border:1px solid var(--line);border-radius:var(--r);padding:7px 12px;background:var(--bg);min-width:84px}
+.stat b{display:block;font:600 20px/1.15 var(--f-mono);font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--muted)}
+@media (max-width:600px){header .wrap{padding-block:16px 14px;gap:10px}.sub{display:none}.stat{min-width:0;padding:5px 9px}.stat b{font-size:16px}.stat span{font-size:12px}.banner{font-size:14px;padding:8px 12px}}
+.banner{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--warn);background:var(--warn-soft);border-radius:var(--r);padding:10px 14px;font-size:15px}
+.banner.ok{border-color:var(--ok);background:var(--ok-soft)}
+.banner b{white-space:nowrap}
+nav.tabs{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav.tabs a{flex:none;text-decoration:none;color:var(--muted);font-weight:500;padding:14px 12px 12px;border-bottom:2px solid transparent;min-height:44px}
+nav.tabs a[aria-current="page"]{color:var(--fg);border-bottom-color:var(--accent)}
+nav.tabs .n{font:500 12px var(--f-mono);color:var(--surface);background:var(--accent);border-radius:99px;padding:1px 6px;margin-left:5px}
+main .wrap{padding-block:24px 80px}
+#loading{padding:40px 0;color:var(--muted)}
+</style>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h1>PoE2 1.0 League Planner</h1>
+    <p class="sub">Every 1.0 patch note line, searchable and filed by what it touches. Compare changes side by side and see what each of your builds gains or loses.</p>
+   </div>
+   <div class="stats" id="stats"></div>
+  </div>
+  <div class="banner" id="banner" role="note">Loading patch notes…</div>
+ </div>
+</header>
+<nav class="tabs" aria-label="Views"><div class="wrap" id="tabs">
+ <a href="#notes">Patch notes</a><a href="#new">What's new</a><a href="#compare">Compare</a><a href="#asc">Ascendancies</a><a href="#builds">Builds</a><a href="#sources">Sources</a>
+</div></nav>
+
+<style>
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 14px;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);cursor:pointer;font-weight:500;font-size:15px;text-decoration:none;color:var(--fg)}
+.btn:hover{border-color:var(--muted)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.btn.sm{min-height:34px;padding:5px 10px;font-size:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 11px;border:1px solid var(--line);border-radius:99px;background:var(--surface);cursor:pointer;font-size:14px}
+.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.chip .c{font:500 12px var(--f-mono);opacity:.75}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+input[type=search],input[type=text],select,textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);font-size:16px}
+textarea{min-height:96px;resize:vertical}
+label.f{display:grid;gap:5px;font-size:14px;font-weight:500;color:var(--muted)}
+.mini{font-size:13px;color:var(--muted)}
+.vh{display:grid;gap:6px;margin-bottom:18px}
+.vh h2{font:700 clamp(24px,3vw,32px)/1.1 var(--f-display)}
+.vh p{color:var(--muted);max-width:70ch}
+.empty{padding:28px;border:1px dashed var(--line);border-radius:var(--r);color:var(--muted);text-align:center}
+/* badges */
+.kb,.gb{font:500 12px/1 var(--f-mono);padding:4px 7px;border-radius:5px;white-space:nowrap;letter-spacing:.02em}
+.k-new{color:var(--new);background:var(--new-soft)}.k-removed{color:var(--rm);background:var(--rm-soft)}
+.k-reworked{color:var(--rw);background:var(--rw-soft)}.k-renamed{color:var(--info);background:var(--info-soft)}
+.k-changed{color:var(--muted);background:var(--sunk)}.k-fix{color:var(--muted);background:var(--sunk)}.k-note{color:var(--muted);background:var(--sunk)}
+.g-buff{color:var(--ok);border:1px dashed var(--ok)}.g-nerf{color:var(--rm);border:1px dashed var(--rm)}.g-mixed{color:var(--warn);border:1px dashed var(--warn)}
+/* ledger lines */
+.ln{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:grid;gap:8px}
+.ln.starred{border-color:var(--brass);box-shadow:inset 3px 0 0 var(--brass)}
+.lh{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.where{font-size:13px;color:var(--muted);flex:1 1 140px}
+.ib{width:36px;height:36px;border:1px solid transparent;background:none;border-radius:6px;cursor:pointer;color:var(--muted);font-size:17px;display:grid;place-items:center}
+.ib:hover{border-color:var(--line);color:var(--fg)}
+.ib[aria-pressed="true"]{color:var(--brass)}
+.lt{font-size:15.5px}
+.lt .it{color:var(--muted);font-size:14px}
+.ent{font:inherit;font-weight:600;border:0;background:none;padding:0;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.ent:hover{text-decoration-color:var(--accent);color:var(--accent)}
+.kids{margin:0;padding-left:20px;font-size:15px}
+mark{background:var(--brass-soft);color:inherit;border-radius:3px;padding:0 1px}
+.nums{display:flex;flex-wrap:wrap;gap:6px}
+.nc{font:500 13px var(--f-mono);border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:var(--bg);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.nc s{color:var(--muted)}
+.nc b{font-weight:600}
+.nc.n-up b::after{content:" ▲";font-size:10px;color:var(--muted)}
+.nc.n-down b::after{content:" ▼";font-size:10px;color:var(--muted)}
+.grp{display:grid;gap:8px;margin-bottom:22px}
+.grp>h3{font:600 15px/1.2 var(--f-body);color:var(--muted);display:flex;gap:8px;align-items:baseline;position:sticky;top:46px;background:var(--bg);padding:8px 0;z-index:2}
+.grp>h3 b{color:var(--fg);font-size:17px}
+</style>
+
+<main><div class="wrap">
+ <div id="loading">Loading 1.0 patch notes…</div>
+
+ <style>
+ .nl{display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+ @media (min-width:960px){.nl{grid-template-columns:280px minmax(0,1fr)}.filters{position:sticky;top:62px;max-height:calc(100vh - 80px);overflow:auto}}
+ .filters{display:grid;gap:16px;align-content:start;padding-right:4px}
+ .filters h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+ .searchrow{display:flex;gap:8px;margin-bottom:12px}
+ .toggle{display:flex;align-items:center;gap:8px;min-height:40px;font-size:15px;cursor:pointer}
+ .toggle input{width:20px;height:20px;accent-color:var(--accent)}
+ .resbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:14px}
+ .resbar b{font:600 15px var(--f-mono)}
+ #fbtn{display:none}
+ @media (max-width:959px){#fbtn{display:inline-flex}.filters.closed{display:none}}
+ .more{text-align:center;margin-top:10px}
+ </style>
+ <section id="v-notes" class="view" hidden>
+  <div class="searchrow">
+   <label class="sr" for="q">Search patch notes</label>
+   <input type="search" id="q" placeholder="Search: Boneshatter, crit, Infernalist, low life…" autocomplete="off">
+   <button class="btn" id="fbtn" aria-expanded="false" aria-controls="filters">Filters</button>
+  </div>
+  <div class="nl">
+   <aside class="filters closed" id="filters" aria-label="Filters"></aside>
+   <div>
+    <div class="resbar"><span id="rescount"></span><span class="chips" id="activef"></span></div>
+    <div id="results"></div>
+   </div>
+  </div>
+ </section>
+
+ <style>
+ .ngrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+ .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:grid;gap:10px;align-content:start}
+ .card h3{font:600 17px/1.25 var(--f-body);display:flex;gap:8px;align-items:baseline;justify-content:space-between}
+ .card h3 .c{font:500 13px var(--f-mono);color:var(--muted)}
+ .names{display:flex;flex-wrap:wrap;gap:6px}
+ .nm{min-height:34px;padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer;font-size:14px;text-align:left}
+ .nm:hover{border-color:var(--accent)}
+ .nm.has{border-left:3px solid var(--brass)}
+ .wide{grid-column:1/-1}
+ .rlist{display:grid;gap:6px;font-size:15px}
+ .rlist div{display:flex;gap:8px;align-items:baseline}
+ </style>
+ <section id="v-new" class="view" hidden>
+  <div class="vh"><h2>What's new in 1.0</h2><p>Everything the notes add, remove or rename, as clickable lists. A brass edge means other lines in the notes also mention it. Tap any name for every line about it.</p></div>
+  <div class="searchrow"><label class="sr" for="nq">Filter names</label><input type="search" id="nq" placeholder="Filter names…" autocomplete="off"></div>
+  <div class="ngrid" id="newgrid"></div>
+ </section>
+
+ <style>
+ .cmpbar{display:grid;gap:10px;margin-bottom:16px}
+ .cmpin{display:flex;gap:8px;flex-wrap:wrap}
+ .cmpin input{flex:1 1 240px}
+ .cols{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+ .col{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:grid;gap:12px;align-content:start}
+ .colh{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+ .colh h3{font:600 19px/1.2 var(--f-body)}
+ .tally{display:flex;flex-wrap:wrap;gap:6px}
+ table.nt{width:100%;border-collapse:collapse;font-size:14px}
+ table.nt td{border-top:1px solid var(--line);padding:6px 4px;vertical-align:top}
+ table.nt td.v{font:500 13px var(--f-mono);white-space:nowrap;text-align:right}
+ .cl{font-size:14.5px;border-top:1px solid var(--line);padding-top:8px;display:grid;gap:4px}
+ .cl .lh{gap:5px}
+ </style>
+ <section id="v-compare" class="view" hidden>
+  <div class="vh"><h2>Compare</h2><p>Put up to three things side by side: skills, uniques, ascendancies, weapon groups, or any word. Each column collects every line about it, with the before → after numbers in a table.</p></div>
+  <div class="cmpbar">
+   <form class="cmpin" id="cmpform"><label class="sr" for="cmpq">Add to comparison</label><input type="text" id="cmpq" list="entlist" placeholder="Add a skill, unique, ascendancy, weapon type…" autocomplete="off"><button class="btn pri" type="submit">Add</button><button class="btn" type="button" id="cmpclear">Clear</button></form>
+   <div class="chips" id="presets"></div>
+  </div>
+  <div class="cols" id="cols"></div>
+ </section>
+
+ <style>
+ .alist{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+ .apanel{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+ @media (min-width:1000px){.apanel.haslay{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}}
+ .lay{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px;align-self:start}
+ .lay svg{width:100%;height:auto;display:block}
+ .lay .edges line,.lay .edges path{stroke:var(--line);stroke-width:6;fill:none}
+ .an{cursor:pointer}
+ .an .dot{fill:var(--sunk);stroke:var(--muted);stroke-width:3}
+ .an-start .dot{fill:var(--bg);stroke:var(--fg)}
+ .an-notable .dot{stroke-width:4}
+ .an.st-removed .dot{fill:var(--rm-soft);stroke:var(--rm)}
+ .an.st-removed .x{stroke:var(--rm);stroke-width:5}
+ .an.st-reworked .dot{fill:var(--rw-soft);stroke:var(--rw)}
+ .an.st-changed .dot,.an.st-renamed .dot{fill:var(--warn-soft);stroke:var(--warn)}
+ .an .ring{fill:none;stroke-width:4;stroke-dasharray:6 6}
+ .an.st-removed .ring{stroke:var(--rm)}.an.st-reworked .ring{stroke:var(--rw)}.an.st-changed .ring,.an.st-renamed .ring{stroke:var(--warn)}
+ .an .lbl{font:600 26px var(--f-body);fill:var(--fg);paint-order:stroke;stroke:var(--surface);stroke-width:8px}
+ .an:hover .dot,.an:focus .dot{stroke:var(--accent);stroke-width:6}
+ .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted);padding:6px 4px 2px}
+ .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:2px solid}
+ </style>
+ <section id="v-asc" class="view" hidden>
+  <div class="vh"><h2>Ascendancies</h2><p>Every ascendancy the notes touch. Where the current node layout is known, changed nodes are marked on it: red for removed, purple for reworked, amber for changed. Tap a node for its current text and its 1.0 lines.</p></div>
+  <div class="alist" id="alist"></div>
+  <div id="apanel"></div>
+ </section>
+
+ <style>
+ .bl{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+ @media (min-width:1000px){.bl{grid-template-columns:240px minmax(0,1fr)}}
+ .blist{display:grid;gap:6px;align-content:start}
+ .bitem{display:block;width:100%;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);cursor:pointer;min-height:44px}
+ .bitem[aria-current="true"]{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+ .bitem b{display:block;font-weight:600}
+ .bitem span{font-size:13px;color:var(--muted)}
+ .bed{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+ .bed .impact{order:-1}
+ @media (min-width:1200px){.bed{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);align-items:start}.bed .impact{order:0}}
+ .form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+ .form .full{grid-column:1/-1}
+ .tagbox{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+ .acw{position:relative}
+ .ac{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;margin:0;padding:4px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 10px 28px rgba(0,0,0,.18);max-height:340px;overflow:auto}
+ .ac li{display:flex;align-items:center;gap:8px;min-height:42px;padding:6px 10px;border-radius:6px;cursor:pointer;color:var(--fg);font-size:15px}
+ .ac li[aria-selected="true"],.ac li:hover{background:var(--sunk)}
+ .ac li .nm2{flex:1 1 auto;font-weight:500}
+ .ac li .ty{font-size:12px;color:var(--muted);white-space:nowrap}
+ .ac li .kb{font-size:11px}
+ .ac li.free .nm2{font-weight:400;color:var(--muted)}
+ .ac mark{background:none;color:var(--accent);font-weight:600;padding:0}
+ .tg{display:inline-flex;align-items:center;gap:4px;font-size:13px;padding:3px 4px 3px 9px;border-radius:99px;border:1px solid var(--line);background:var(--bg)}
+ .tg button{border:0;background:none;cursor:pointer;width:26px;height:26px;border-radius:50%;color:var(--muted)}
+ .tg.s-removed{border-color:var(--rm);color:var(--rm)}.tg.s-reworked{border-color:var(--rw);color:var(--rw)}
+ .tg.s-changed,.tg.s-renamed,.tg.s-new,.tg.s-mention{border-color:var(--brass)}
+ .tg.s-none{opacity:.75;border-style:dashed}
+ .impact{display:grid;gap:14px}
+ .sum{display:flex;flex-wrap:wrap;gap:8px}
+ .sum .stat{background:var(--surface)}
+ .item{border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+ .item>summary{list-style:none;cursor:pointer;padding:10px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:44px}
+ .item>summary::-webkit-details-marker{display:none}
+ .item>summary::after{content:"▸";margin-left:auto;color:var(--muted)}
+ .item[open]>summary::after{content:"▾"}
+ .item .body{padding:0 12px 12px;display:grid;gap:8px}
+ .nochg{display:flex;flex-wrap:wrap;gap:6px}
+ .savest{font-size:13px;color:var(--muted)}
+ .bacts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+ </style>
+ <section id="v-builds" class="view" hidden>
+  <div class="vh"><h2>Builds</h2><p>List what a build depends on. The planner finds every 1.0 line that touches it, flags anything removed or reworked, and lists what the notes don't mention at all.</p></div>
+  <div class="bl">
+   <div class="blist" id="blist"></div>
+   <div id="bed"></div>
+  </div>
+ </section>
+
+ <style>
+ .prose{display:grid;gap:14px;max-width:76ch}
+ .prose h3{font:600 19px/1.3 var(--f-body);margin-top:8px}
+ .prose ul{margin:0;padding-left:20px;display:grid;gap:6px}
+ </style>
+ <section id="v-sources" class="view" hidden>
+  <div class="vh"><h2>Sources and how this works</h2></div>
+  <div class="prose" id="srcbody"></div>
+ </section>
+</div></main>
+
+<style>
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(480px,100vw);background:var(--bg);border-left:1px solid var(--line);z-index:41;overflow:auto;padding:18px 18px 40px;display:grid;gap:14px;align-content:start;box-shadow:-10px 0 30px rgba(0,0,0,.15)}
+#drawer h2{font:700 24px/1.15 var(--f-display)}
+.dh{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.now{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;font-size:15px}
+#pop{position:fixed;z-index:50;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 8px 24px rgba(0,0,0,.18);padding:8px;display:grid;gap:4px;min-width:220px;max-width:min(320px,92vw)}
+#pop button{text-align:left;min-height:40px;border:0;background:none;padding:6px 10px;border-radius:6px;cursor:pointer}
+#pop button:hover{background:var(--sunk)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:var(--r);z-index:60;font-size:15px;max-width:90vw}
+</style>
+<div id="scrim" hidden></div>
+<aside id="drawer" hidden aria-label="Details" tabindex="-1"></aside>
+<div id="pop" hidden role="menu"></div>
+<div id="toast" hidden role="status"></div>
+<datalist id="entlist"></datalist>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rx=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+const strip=s=>String(s||"").replace(/\*\*/g,"").replace(/\*\(([^)]*)\)\*/g,"($1)");
+const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)};
+const lc=s=>String(s||"").toLowerCase();
+
+const CATS={new:"New content",ascendancy:"Ascendancies",passives:"Passive tree",skills:"Skills",supports:"Support gems",uniques:"Uniques",items:"Items and bases",league:"League",endgame:"Endgame",general:"General",campaign:"Campaign",monsters:"Monsters",ui:"UI and cosmetics",fixes:"Bug fixes"};
+const KINDS={new:"New",removed:"Removed",reworked:"Reworked",renamed:"Renamed",changed:"Changed",fix:"Fix",note:"Note"};
+const GUESS={buff:"Likely buff",nerf:"Likely nerf",mixed:"Mixed"};
+const TYPES={skill:"Skill",support:"Support gem",lineage:"Lineage support",unique:"Unique",node:"Ascendancy node",passive:"Passive",keystone:"Keystone",notable:"Notable",base:"Base or item",weapon:"Weapon type",other:"Other"};
+const WEAPONS=[["Daggers",["dagger"]],["Swords",["sword"]],["Traps",["trap"]],["One-Handed Maces",["one-handed mace","one hand mace"],"One-Handed Maces"],["Two-Handed Maces",["two-handed mace","two hand mace"],"Two-Handed Maces"],["Maces",["mace"]],["Spears",["spear"],"Spears"],["Quarterstaves",["quarterstaff","quarterstaves"],"Quarterstaves"],["Crossbows",["crossbow"],"Crossbows"],["Bows",["bow"]],["Wands",["wand"]],["Staves",["staff","staves"]],["Sceptres",["sceptre","scepter"]],["Talismans",["talisman"]],["Shields",["shield"]],["Bucklers",["buckler"]],["Foci",["focus","foci"]]];
+const WMAP=new Map(WEAPONS.map(w=>[lc(w[0]),{n:w[0],re:new RegExp("\\b(?:"+w[1].map(rx).join("|")+")(?:e?s)?\\b"),g:w[2]||""}]));
+const CLASSES={Warrior:["Titan","Warbringer","Smith of Kitava"],Ranger:["Deadeye","Pathfinder"],Huntress:["Amazon","Ritualist","Spirit Walker"],Mercenary:["Tactician","Witchhunter","Gemling Legionnaire"],Monk:["Invoker","Acolyte of Chayula","Martial Artist"],Sorceress:["Stormweaver","Chronomancer","Disciple of Varashta"],Witch:["Infernalist","Blood Mage","Lich"],Druid:["Oracle","Shaman"],Duelist:["Knight","Weaponmaster"],Shadow:["Assassin","Stalker"]};
+const FIELDS=[["skills","Skills","skill"],["supports","Support gems","support"],["uniques","Uniques","unique"],["weapons","Weapon types and base items","weapon"],["passives","Passives, keystones and ascendancy nodes","node"],["keywords","Mechanics and keywords","other"]];
+const TEMPLATES=[
+ {name:"Nebuloch Infernalist",cls:"Witch",asc:"Infernalist",skills:["Sunder","Forge Hammer","Boneshatter","Wind Dancer","Iron Ward","Herald of Ash","Charge Regulation"],supports:["Overextend","Garukhan's Resolve"],weapons:["One-Handed Maces"],uniques:["Nebuloch","Redflare Conduit","Coward's Legacy","Trenchtimbre","Olroth's Resolve","The Adorned","Megalomaniac","Undying Hate","Prism of Belief","Open Palm of the Dreamer"],passives:["Resonance","Pain Attunement","Dance with Death","Grinning Immolation","Beidat's Will","Beidat's Hand","Beidat's Gaze","Pyromantic Pact"],keywords:["Endurance Charge","Power Charge","Low Life","Critical Damage Bonus","Time-Lost Jewel"],notes:"787prada's 0.4 permacrit Sunder build. Redflare Conduit gives Power Charges, Resonance turns them into Endurance Charges, Nebuloch spends one to crit."},
+ {name:"Amazon spear",cls:"Huntress",asc:"Amazon",skills:[],supports:[],weapons:["Spears"],uniques:["The Bringer of Rain"],passives:["Critical Strike","Penetrate"],keywords:["Spear","Accuracy","Critical Hit Chance"],notes:"Starting template. Add your skills and gear."}
+];
+
+let D=null,E=[],X=[],XI=new Map(),LAY={};
+const S={view:"notes",q:"",cats:new Set(),kinds:new Set(),guess:new Set(),star:false,bf:"",limit:200,cmp:[],asc:"",bid:"",nq:""};
+try{const p=JSON.parse(localStorage.getItem("pp-ui")||"null");if(p){S.cats=new Set(p.cats||[]);S.kinds=new Set(p.kinds||[]);S.guess=new Set(p.guess||[]);S.cmp=p.cmp||[];S.asc=p.asc||"";S.bid=p.bid||""}}catch(e){}
+const saveUI=()=>{try{localStorage.setItem("pp-ui",JSON.stringify({cats:[...S.cats],kinds:[...S.kinds],guess:[...S.guess],cmp:S.cmp,asc:S.asc,bid:S.bid}))}catch(e){}};
+
+/* ---------- storage: db when available, this browser otherwise ---------- */
+const ST={builds:[],stars:new Set(),mode:"local"};
+try{const j=JSON.parse(localStorage.getItem("pp-state")||"null");if(j){ST.builds=j.builds||[];ST.stars=new Set(j.stars||[])}}catch(e){}
+let dbRef=null,saving=false,dirty=false,saveT=0;
+const saveLocal=()=>{try{localStorage.setItem("pp-state",JSON.stringify({builds:ST.builds,stars:[...ST.stars]}))}catch(e){}};
+function queueSave(){saveLocal();if(!dbRef){setSaveNote();return}dirty=true;setSaveNote("Saving…");clearTimeout(saveT);saveT=setTimeout(flush,900)}
+async function flush(){if(saving||!dirty||!dbRef)return;saving=true;dirty=false;
+ try{await dbRef.set({v:1,builds:JSON.parse(JSON.stringify(ST.builds)),stars:[...ST.stars],updated:new Date().toISOString()});setSaveNote("Saved")}
+ catch(e){if(e&&e.code==="invalid_argument"){dbRef=null;ST.mode="local"}setSaveNote()}
+ saving=false;if(dirty)flush()}
+function setSaveNote(t){const el=$("#savest");if(!el)return;el.textContent=t||(ST.mode==="db"?"Saved to your account":"Saved in this browser only")}
+async function initDb(){
+ try{
+  if(!window.claude||typeof window.claude.use!=="function")return;
+  const [db,user]=await Promise.all([window.claude.use("db"),window.claude.use("user")]);
+  if(!db||!user)return;const id=await user.id();if(!id)return;
+  const ref=db.doc("data/users/"+id+"/state");
+  const timer=setTimeout(()=>toast("Saved builds can't be reached yet. Showing this browser's copy."),10000);
+  const snap=await ref.get();clearTimeout(timer);
+  dbRef=ref;ST.mode="db";
+  if(snap.exists){const d=snap.data()||{};ST.builds=JSON.parse(JSON.stringify(d.builds||[]));ST.stars=new Set(d.stars||[]);saveLocal()}
+  else if(ST.builds.length||ST.stars.size){dirty=true;flush()}
+  if(D)render();
+ }catch(e){/* stay on this browser's copy */}
+}
+
+/* ---------- data ---------- */
+function entOf(name){return XI.get(lc(name))}
+function prep(){
+ E=D.entries;X=D.entities;
+ E.forEach((e,i)=>{e.id=i;e.key=hash(e.t);e.hay=lc(strip([e.t,...(e.x||[]),e.b||"",e.bb||"",D.secs[e.s]].join(" ")));e.sec=D.secs[e.s]});
+ X.forEach(x=>{XI.set(lc(x.n),x);(x.al||[]).forEach(a=>{if(!XI.has(lc(a)))XI.set(lc(a),x)})});
+ const ascs=[...new Set(E.filter(e=>e.c==="ascendancy").map(e=>e.b))];
+ const groups=[...new Set(E.filter(e=>e.bb).map(e=>e.bb))];
+ const opts=[...X.filter(x=>x.so).map(x=>x.n),...ascs,...groups,...Object.keys(CLASSES)];
+ $("#entlist").innerHTML=[...new Set(opts)].sort().map(n=>`<option value="${esc(n)}">`).join("");
+}
+function linesFor(term){
+ const t=lc(term).trim();if(!t)return {subj:[],ment:[]};
+ const w=WMAP.get(t);
+ if(w){const subj=[],ment=[];E.forEach(e=>{if(w.g&&e.bb===w.g)subj.push(e.id);else if(w.re.test(e.hay))ment.push(e.id)});return {subj,ment}}
+ const x=entOf(t);const subj=new Set(),ment=new Set();
+ if(x){(x.so||[]).forEach(i=>subj.add(i));(x.me||[]).forEach(i=>ment.add(i))}
+ E.forEach(e=>{
+  if(e.b&&lc(e.b)===t&&e.c==="ascendancy")subj.add(e.id);
+  else if(e.bb&&lc(e.bb)===t)subj.add(e.id);
+  else if(e.b&&lc(e.b).startsWith(t+" —"))subj.add(e.id);
+  else if(!subj.has(e.id)&&e.hay.includes(t))ment.add(e.id);
+ });
+ subj.forEach(i=>ment.delete(i));
+ return {subj:[...subj].sort((a,b)=>a-b),ment:[...ment].sort((a,b)=>a-b)};
+}
+
+/* ---------- rendering helpers ---------- */
+function hl(s,terms){let h=esc(s);if(!terms.length)return h;
+ terms.forEach(t=>{const et=esc(t);h=h.replace(new RegExp("(^|>)([^<]*)","g"),(m,a,b)=>a+b.replace(new RegExp(rx(et),"gi"),x=>`<mark>${x}</mark>`))});return h}
+function fmt(text,terms=[]){
+ return String(text).split(/(\*\*[^*]+\*\*|\*\([^)]*\)\*)/).map(seg=>{
+  if(/^\*\*[^*]+\*\*$/.test(seg)){const n=seg.slice(2,-2);return `<button class="ent" data-e="${esc(n)}">${hl(n,terms)}</button>`}
+  if(/^\*\([^)]*\)\*$/.test(seg))return `<span class="it">(${esc(seg.slice(2,-2))})</span>`;
+  return hl(seg,terms).replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s.,;:)]|$)/g,"$1<i>$2</i>");
+ }).join("");
+}
+function numChips(e){if(!e.p)return"";const c=e.p.filter(p=>p[2]);if(!c.length)return"";
+ return `<div class="nums">${c.map(p=>`<span class="nc ${p[2]?"n-"+p[2]:""}"><s>${esc(p[0])}</s> → <b>${esc(p[1])}</b></span>`).join("")}</div>`}
+function where(e){return [CATS[e.c]||e.sec,e.b,e.bb].filter(Boolean).map(esc).join(" › ")}
+function lineHTML(e,terms=[],compact=false){
+ const st=ST.stars.has(e.key);
+ return `<article class="ln${st?" starred":""}" data-id="${e.id}">
+  <div class="lh"><span class="kb k-${e.k}">${KINDS[e.k]||e.k}</span>${e.g?`<span class="gb g-${e.g}" title="Guessed from the before and after numbers. Check the line.">${GUESS[e.g]}</span>`:""}<span class="where">${compact?"":where(e)}</span>
+  <button class="ib star" data-star="${e.id}" aria-pressed="${st}" aria-label="${st?"Unstar":"Star"} this line" title="Star">★</button>
+  <button class="ib" data-addline="${e.id}" aria-label="Add to a build" title="Add to a build">＋</button></div>
+  <p class="lt">${fmt(e.t,terms)}</p>
+  ${e.x?`<ul class="kids">${e.x.map(k=>`<li>${fmt(k,terms)}</li>`).join("")}</ul>`:""}
+  ${numChips(e)}
+ </article>`;
+}
+function toast(t){const el=$("#toast");el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2600)}
+
+/* ---------- header ---------- */
+function renderHead(){
+ const m=D.meta,c=k=>E.filter(e=>e.k===k).length;
+ const newSkills=E.filter(e=>e.c==="new"&&e.y==="skill").length,newSup=E.filter(e=>e.c==="new"&&(e.y==="support"||e.y==="lineage")).length,newU=E.filter(e=>e.c==="new"&&e.y==="unique").length;
+ $("#stats").innerHTML=[[E.length,"lines"],[newSkills,"new skills"],[newSup,"new supports"],[newU,"new uniques"],[c("removed"),"removed"]].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
+ const b=$("#banner");
+ if(m.status==="translated"){b.className="banner";b.innerHTML=`<span aria-hidden="true">⚠</span><span><b>Not GGG's final text.</b> A community English translation of the Chinese client's notes (${esc(m.date)}). New names may differ from GGG's English, which isn't out yet. <a href="#sources">More</a></span>`}
+ else{b.className="banner ok";b.innerHTML=`<span aria-hidden="true">✓</span><span><b>Official patch notes.</b> ${esc(m.label)}${m.date?" · "+esc(m.date):""}</span>`}
+}
+
+/* ---------- notes view ---------- */
+function terms(){return S.q.trim().toLowerCase().split(/\s+/).filter(t=>t.length>1)}
+let buildSet=null;
+function match(e,skip){
+ const t=terms();if(t.length&&!t.every(x=>e.hay.includes(x)))return false;
+ if(skip!=="cat"&&S.cats.size&&!S.cats.has(e.c))return false;
+ if(skip!=="kind"&&S.kinds.size&&!S.kinds.has(e.k))return false;
+ if(skip!=="guess"&&S.guess.size&&!S.guess.has(e.g))return false;
+ if(S.star&&!ST.stars.has(e.key))return false;
+ if(S.bf&&buildSet&&!buildSet.has(e.id))return false;
+ return true;
+}
+function facet(title,key,map,field){
+ const set=S[key];const counts={};E.forEach(e=>{if(match(e,key==="cats"?"cat":key==="kinds"?"kind":"guess")){const v=e[field];if(v)counts[v]=(counts[v]||0)+1}});
+ return `<div><h4>${title}</h4><div class="chips">${Object.entries(map).filter(([k])=>counts[k]||set.has(k)).map(([k,l])=>`<button class="chip" data-f="${key}" data-v="${k}" aria-pressed="${set.has(k)}">${l}<span class="c">${counts[k]||0}</span></button>`).join("")}</div></div>`;
+}
+function renderFilters(){
+ const b=ST.builds.find(x=>x.id===S.bf);
+ $("#filters").innerHTML=`
+  ${facet("Area","cats",CATS,"c")}
+  ${facet("Type of change","kinds",KINDS,"k")}
+  ${facet("Number direction (auto-guess)","guess",GUESS,"g")}
+  <div><h4>Narrow down</h4>
+   <label class="toggle"><input type="checkbox" id="fstar" ${S.star?"checked":""}> Starred only (${ST.stars.size})</label>
+   <label class="f" for="fbuild">Lines touching a build
+    <select id="fbuild"><option value="">Any line</option>${ST.builds.map(x=>`<option value="${esc(x.id)}" ${x.id===S.bf?"selected":""}>${esc(x.name||"Untitled build")}</option>`).join("")}</select></label>
+   ${b?"":""}
+  </div>
+  <button class="btn sm" id="freset">Reset filters</button>`;
+}
+function renderNotes(){
+ buildSet=S.bf?impactSet(ST.builds.find(x=>x.id===S.bf)):null;
+ renderFilters();
+ const t=terms();const hits=E.filter(e=>match(e));
+ $("#rescount").innerHTML=`<b>${hits.length}</b> of ${E.length} lines`;
+ const act=[...[...S.cats].map(v=>["cats",v,CATS[v]]),...[...S.kinds].map(v=>["kinds",v,KINDS[v]]),...[...S.guess].map(v=>["guess",v,GUESS[v]])];
+ if(S.star)act.push(["star","1","Starred"]);if(S.bf)act.push(["bf","1","Build: "+((ST.builds.find(x=>x.id===S.bf)||{}).name||"")]);
+ $("#activef").innerHTML=act.map(([k,v,l])=>`<button class="chip" data-rm="${k}" data-v="${esc(v)}" aria-pressed="true">${esc(l)} ✕</button>`).join("");
+ if(!hits.length){$("#results").innerHTML=`<div class="empty">No lines match. Try fewer words or clear a filter.</div>`;return}
+ const shown=hits.slice(0,S.limit);let html="",cur="";
+ shown.forEach(e=>{const g=e.sec+"|"+(e.b||"")+"|"+(e.bb||"");
+  if(g!==cur){if(cur)html+="</div>";cur=g;const n=hits.filter(h=>h.sec+"|"+(h.b||"")+"|"+(h.bb||"")===g).length;
+   html+=`<div class="grp"><h3><b>${esc(e.b||e.sec)}</b>${e.b?esc(e.sec):""}${e.bb?" › "+esc(e.bb):""}<span class="mini">${n}</span></h3>`}
+  html+=lineHTML(e,t,true)});
+ html+="</div>";
+ if(hits.length>shown.length)html+=`<div class="more"><button class="btn" id="morebtn">Show ${Math.min(200,hits.length-shown.length)} more of ${hits.length-shown.length}</button></div>`;
+ $("#results").innerHTML=html;
+}
+
+/* ---------- what's new ---------- */
+function nameBtn(n){const x=entOf(n);const has=x&&((x.me||[]).length||(x.so||[]).length>1);return `<button class="nm${has?" has":""}" data-e="${esc(n)}">${esc(n)}</button>`}
+function renderNew(){
+ const f=lc(S.nq);const ok=n=>!f||lc(n).includes(f);
+ const pick=(pred)=>E.filter(pred);
+ const block=(title,names,wide)=>{names=[...new Set(names)].filter(ok);if(!names.length)return"";return `<div class="card${wide?" wide":""}"><h3>${title}<span class="c">${names.length}</span></h3><div class="names">${names.sort((a,b)=>a.localeCompare(b)).map(nameBtn).join("")}</div></div>`};
+ const lines=(title,es)=>{es=es.filter(e=>!f||e.hay.includes(f));if(!es.length)return"";return `<div class="card wide"><h3>${title}<span class="c">${es.length}</span></h3><div class="rlist">${es.map(e=>`<div><span class="kb k-${e.k}">${KINDS[e.k]}</span><span>${fmt(e.t)}</span></div>`).join("")}</div></div>`};
+ const top=pick(e=>e.c==="new"&&!e.j&&e.k==="new");
+ $("#newgrid").innerHTML=[
+  lines("Classes, ascendancies, bases and features",top),
+  block("New skills",pick(e=>e.c==="new"&&e.y==="skill").map(e=>e.j)),
+  block("New support gems",pick(e=>e.c==="new"&&e.y==="support").map(e=>e.j)),
+  block("New lineage supports",pick(e=>e.c==="new"&&e.y==="lineage").map(e=>e.j)),
+  block("New uniques",pick(e=>e.c==="new"&&e.y==="unique").map(e=>e.j),true),
+  lines("New keystones and passive clusters",pick(e=>e.c==="passives"&&e.k==="new")),
+  lines("New ascendancy passives",pick(e=>e.c==="ascendancy"&&e.k==="new")),
+  lines("New items and modifiers",pick(e=>(e.c==="items"||e.c==="general"||e.c==="ui")&&e.k==="new")),
+  lines("Removed",pick(e=>e.k==="removed")),
+  lines("Renamed",pick(e=>e.k==="renamed")),
+  lines("Reworked",pick(e=>e.k==="reworked"))
+ ].join("")||`<div class="empty">No names match.</div>`;
+}
+
+/* ---------- compare ---------- */
+const PRESETS=[["Infernalist","Blood Mage","Acolyte of Chayula"],["One-Handed Maces","Two-Handed Maces","Spears"],["Boneshatter","Sunder","Earthquake"],["Coward's Legacy","Headhunter","Foxshade"]];
+function tallyHTML(ids){const c={};ids.forEach(i=>{const e=E[i];c[e.k]=(c[e.k]||0)+1;if(e.g)c["g-"+e.g]=(c["g-"+e.g]||0)+1});
+ return `<div class="tally">${Object.entries(KINDS).filter(([k])=>c[k]).map(([k,l])=>`<span class="kb k-${k}">${c[k]} ${l.toLowerCase()}</span>`).join("")}${["buff","nerf","mixed"].filter(g=>c["g-"+g]).map(g=>`<span class="gb g-${g}">${c["g-"+g]} ${GUESS[g].toLowerCase()}</span>`).join("")}</div>`}
+function renderCompare(){
+ $("#presets").innerHTML=`<span class="mini" style="align-self:center">Try:</span>`+PRESETS.map((p,i)=>`<button class="chip" data-preset="${i}">${p.map(esc).join(" · ")}</button>`).join("");
+ if(!S.cmp.length){$("#cols").innerHTML=`<div class="empty">Add something above, pick a "Try" set, or tap Compare on any name.</div>`;return}
+ $("#cols").innerHTML=S.cmp.map((term,ci)=>{
+  const L=linesFor(term),x=entOf(term),ids=[...L.subj,...L.ment];
+  const nums=ids.flatMap(i=>(E[i].p||[]).filter(p=>p[2]).map(p=>[i,p]));
+  return `<div class="col">
+   <div class="colh"><div><h3>${esc(x?x.n:term)}</h3><div class="meta">${x&&x.ty?`<span class="mini">${TYPES[x.ty]||x.ty}</span>`:""}${x&&x.st?`<span class="kb k-${x.st}">${KINDS[x.st]}</span>`:""}<span class="mini">${L.subj.length} about it · ${L.ment.length} mention it</span></div></div><button class="ib" data-cmprm="${ci}" aria-label="Remove ${esc(term)} from comparison">✕</button></div>
+   ${ids.length?tallyHTML(ids):`<p class="mini">No line in the notes mentions this.</p>`}
+   ${nums.length?`<table class="nt"><tbody>${nums.slice(0,24).map(([i,p])=>`<tr><td>${esc(strip(E[i].j||E[i].t).slice(0,60))}</td><td class="v"><s>${esc(p[0])}</s> → <b>${esc(p[1])}</b></td></tr>`).join("")}</tbody></table>`:""}
+   ${L.subj.slice(0,30).map(i=>`<div class="cl">${lineHTML(E[i],[lc(term)],false)}</div>`).join("")}
+   ${L.ment.length?`<details><summary class="mini" style="cursor:pointer;min-height:36px">${L.ment.length} other lines mention it</summary>${L.ment.slice(0,40).map(i=>`<div class="cl">${lineHTML(E[i],[lc(term)],false)}</div>`).join("")}</details>`:""}
+  </div>`}).join("");
+}
+
+/* ---------- ascendancies ---------- */
+function ascList(){
+ const changed=[...new Set(E.filter(e=>e.c==="ascendancy").map(e=>e.b))];
+ return {changed,added:["Knight","Weaponmaster","Assassin","Stalker"],other:["Gemling Legionnaire"]};
+}
+function ascStatus(asc){const m={};X.forEach(x=>{if(x.as===asc&&x.st)m[lc(x.n)]=x.st});return m}
+function laySVG(asc){
+ const L=LAY[asc];if(!L)return"";const st=ascStatus(asc);const P={};L.n.forEach(n=>P[n[0]]=n);
+ const pad=70,px=150,W=L.w+px*2,H=L.h+pad*2+30;
+ const edges=L.e.map(e=>{const a=P[e[0]],b=P[e[1]];if(!a||!b)return"";
+  return e.length>2?`<path d="M${a[1]} ${a[2]} A${e[2]} ${e[2]} 0 0 ${e[3]} ${b[1]} ${b[2]}"/>`:`<line x1="${a[1]}" y1="${a[2]}" x2="${b[1]}" y2="${b[2]}"/>`}).join("");
+ const nodes=L.n.map(n=>{const s=st[lc(n[3])];const r=n[4]==="start"?34:n[4]==="notable"?22:9;
+  return `<g class="an an-${n[4]}${s?" st-"+s:""}" tabindex="0" role="button" aria-label="${esc(n[3])}${s?", "+KINDS[s]:""}" data-node="${esc(n[0])}" data-asc="${esc(asc)}" transform="translate(${n[1]} ${n[2]})">${s?`<circle class="ring" r="${r+16}"/>`:""}<circle class="dot" r="${r}"/>${s==="removed"?`<path class="x" d="M-11 -11l22 22M11 -11l-22 22"/>`:""}${s||n[4]==="notable"?`<text class="lbl" y="${r+44}" text-anchor="middle">${esc(n[3])}</text>`:""}</g>`}).join("");
+ return `<div class="lay"><svg viewBox="${-px} ${-pad} ${W} ${H}" role="img" aria-label="${esc(asc)} node layout before 1.0">${`<g class="edges">${edges}</g>`}${nodes}</svg>
+  <div class="legend"><span><i style="border-color:var(--rm)"></i>Removed</span><span><i style="border-color:var(--rw)"></i>Reworked</span><span><i style="border-color:var(--warn)"></i>Changed</span><span><i style="border-color:var(--muted)"></i>No line in the notes</span></div>
+  <p class="mini" style="padding:0 4px 4px">Layout is the pre-1.0 tree from Path of Building. New 1.0 nodes have no known position, so they're listed instead.</p></div>`;
+}
+function renderAsc(){
+ const A=ascList();if(!S.asc)S.asc=A.changed[0]||"";
+ const chip=(a,tag)=>{const n=linesFor(a);const k=n.subj.length+n.ment.length;return `<button class="chip" data-asc="${esc(a)}" aria-pressed="${a===S.asc}">${esc(a)}${tag?` <span class="c">${tag}</span>`:""}<span class="c">${k}</span></button>`};
+ $("#alist").innerHTML=A.changed.map(a=>chip(a,"")).join("")+A.added.map(a=>chip(a,"new")).join("")+A.other.map(a=>chip(a,"")).join("");
+ const asc=S.asc;const L=linesFor(asc);
+ const lay=laySVG(asc);
+ const newNodes=[...new Set(L.subj.flatMap(i=>[...E[i].t.matchAll(/Ascendancy Passive:?\s*\*\*([^*]+)\*\*/g)].map(m=>m[1])))];
+ $("#apanel").innerHTML=`<div class="apanel${lay?" haslay":""}">${lay}
+  <div class="grp">${newNodes.length?`<div class="card"><h3>New 1.0 nodes<span class="c">${newNodes.length}</span></h3><div class="names">${newNodes.map(nameBtn).join("")}</div></div>`:""}
+  ${L.subj.map(i=>lineHTML(E[i],[],true)).join("")||`<div class="empty">${A.added.includes(asc)?"A new ascendancy. The notes announce it but list no node text.":"No ascendancy lines for this one."}</div>`}
+  ${L.ment.length?`<details class="item"><summary><b>${L.ment.length}</b>&nbsp;other lines mention ${esc(asc)}</summary><div class="body">${L.ment.map(i=>lineHTML(E[i])).join("")}</div></details>`:""}</div></div>`;
+}
+
+/* ---------- builds ---------- */
+function bTerms(b){if(!b)return[];return FIELDS.flatMap(([f])=>(b[f]||[]).map(t=>[f,t])).concat(b.asc?[["asc",b.asc]]:[])}
+function impactSet(b){const s=new Set();bTerms(b).forEach(([f,t])=>{if(f==="keywords")return;const L=linesFor(t);L.subj.forEach(i=>s.add(i));if(f!=="asc")L.ment.forEach(i=>s.add(i))});return s}
+function termStatus(t){const x=entOf(t);const L=linesFor(t);if(x&&x.st)return x.st;if(L.subj.length)return E[L.subj[0]].k;if(L.ment.length)return"mention";return"none"}
+function uid(){return "b"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function newBuild(t){const b=Object.assign({id:uid(),name:"New build",cls:"",asc:"",skills:[],supports:[],uniques:[],weapons:[],passives:[],keywords:[],notes:""},t?JSON.parse(JSON.stringify(t)):{});b.id=uid();ST.builds.push(b);S.bid=b.id;saveUI();queueSave();return b}
+function renderBuilds(){
+ const cur=ST.builds.find(b=>b.id===S.bid)||ST.builds[0];if(cur)S.bid=cur.id;
+ $("#blist").innerHTML=ST.builds.map(b=>`<button class="bitem" data-bid="${esc(b.id)}" aria-current="${b.id===S.bid}"><b>${esc(b.name||"Untitled build")}</b><span>${esc([b.asc||b.cls].filter(Boolean).join(""))||"No class yet"}</span></button>`).join("")+
+  `<button class="btn" data-newb="">＋ New build</button>${TEMPLATES.map((t,i)=>`<button class="btn sm" data-tpl="${i}">From template: ${esc(t.name)}</button>`).join("")}<p class="savest" id="savest"></p>`;
+ setSaveNote();
+ if(!cur){$("#bed").innerHTML=`<div class="empty">No builds yet. Start one, or load the Nebuloch Infernalist template to see how it reads.</div>`;return}
+ const ascOpts=(CLASSES[cur.cls]||Object.values(CLASSES).flat());
+ $("#bed").innerHTML=`<div class="bed">
+  <div class="form">
+   <label class="f full">Build name<input type="text" data-bf="name" value="${esc(cur.name)}"></label>
+   <label class="f">Class<select data-bf="cls"><option value="">Choose</option>${Object.keys(CLASSES).map(c=>`<option ${c===cur.cls?"selected":""}>${c}</option>`).join("")}</select></label>
+   <label class="f">Ascendancy<select data-bf="asc"><option value="">Choose</option>${ascOpts.map(a=>`<option ${a===cur.asc?"selected":""}>${esc(a)}</option>`).join("")}</select></label>
+   ${FIELDS.map(([f,l,ty])=>`<div class="f full"><label class="f" for="in-${f}">${l}</label><div class="acw"><input type="text" id="in-${f}" data-addto="${f}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac-${f}" placeholder="Start typing a name…" autocomplete="off" spellcheck="false"><ul class="ac" id="ac-${f}" role="listbox" aria-label="Suggestions for ${l}" hidden></ul></div><div class="tagbox">${(cur[f]||[]).map((t,i)=>{const s=termStatus(t);return `<span class="tg s-${s}" title="${s==="none"?"No line mentions this":KINDS[s]||"Mentioned"}">${esc(t)}<button data-tagrm="${f}|${i}" aria-label="Remove ${esc(t)}">✕</button></span>`}).join("")}</div></div>`).join("")}
+   <label class="f full">Notes<textarea data-bf="notes">${esc(cur.notes||"")}</textarea></label>
+   <div class="bacts full"><button class="btn sm" id="bshow">Show these lines in Patch notes</button><button class="btn sm" id="bcopy">Copy build as text</button><button class="btn sm" id="bdel">Delete build</button></div>
+  </div>
+  <div class="impact" id="impact">${impactHTML(cur)}</div></div>`;
+}
+function impactHTML(b){
+ const T=bTerms(b).filter(([f])=>f!=="keywords");const all=impactSet(b);
+ const c={};all.forEach(i=>{const e=E[i];c[e.k]=(c[e.k]||0)+1;if(e.g)c[e.g]=(c[e.g]||0)+1});
+ const gone=T.filter(([f,t])=>f!=="asc"&&["removed","reworked"].includes(termStatus(t)));
+ const none=T.filter(([f,t])=>termStatus(t)==="none");
+ const items=T.filter(([f,t])=>termStatus(t)!=="none");
+ const kw=(b.keywords||[]);
+ return `<div class="sum">${[[all.size,"lines touch this build"],[c.removed||0,"removed"],[c.reworked||0,"reworked"],[c.buff||0,"likely buffs"],[c.nerf||0,"likely nerfs"]].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("")}</div>
+  ${gone.length?`<div class="banner" role="note"><span aria-hidden="true">⚠</span><span><b>Check first:</b> ${gone.map(([f,t])=>`${esc(t)} (${KINDS[termStatus(t)].toLowerCase()})`).join(", ")}.</span></div>`:""}
+  ${items.map(([f,t])=>{const L=linesFor(t);const s=termStatus(t);const ids=f==="asc"?L.subj:[...L.subj,...L.ment];
+   const sl=f==="asc"?"changed":s;return `<details class="item"${f!=="asc"&&["removed","reworked"].includes(s)?" open":""}><summary><span class="kb k-${KINDS[sl]?sl:"changed"}">${f==="asc"?"Ascendancy":KINDS[s]||"Mentioned"}</span><b>${esc(t)}</b><span class="mini">${f==="asc"?"Ascendancy":FIELDS.find(x=>x[0]===f)[1].split(",")[0]} · ${ids.length} line${ids.length===1?"":"s"}</span></summary><div class="body">${ids.slice(0,30).map(i=>lineHTML(E[i],[lc(t)])).join("")}</div></details>`}).join("")}
+  ${none.length?`<div class="card"><h3>No line mentions these<span class="c">${none.length}</span></h3><p class="mini">Not listed doesn't mean unchanged: a translation may use another name, and GGG's own notes can add lines.</p><div class="nochg">${none.map(([f,t])=>`<span class="tg s-none">${esc(t)}</span>`).join("")}</div></div>`:""}
+  ${kw.length?kw.map(t=>{const L=linesFor(t);const ids=[...L.subj,...L.ment];return `<details class="item"><summary><span class="kb k-changed">Keyword</span><b>${esc(t)}</b><span class="mini">${ids.length} lines mention it</span></summary><div class="body">${ids.slice(0,40).map(i=>lineHTML(E[i],[lc(t)])).join("")||'<p class="mini">No line mentions it.</p>'}${ids.length>40?`<p class="mini">Showing 40 of ${ids.length}. Search for it in Patch notes to see all.</p>`:""}</div></details>`}).join(""):""}`;
+}
+function addTerm(b,f,raw){const parts=raw.split(",").map(s=>s.trim()).filter(Boolean);if(!parts.length)return;b[f]=b[f]||[];parts.forEach(p=>{const x=entOf(p);const n=x?x.n:p;if(!b[f].some(t=>lc(t)===lc(n)))b[f].push(n)});queueSave()}
+function fieldFor(name){const x=entOf(name);const ty=x&&x.ty;if(ty==="skill")return"skills";if(ty==="support"||ty==="lineage")return"supports";if(ty==="unique")return"uniques";if(["node","passive","keystone","notable"].includes(ty))return"passives";if(ty==="base"||WMAP.has(lc(name)))return"weapons";return"keywords"}
+
+/* ---------- drawer & popover ---------- */
+let lastFocus=null;
+function openDrawer(html){lastFocus=document.activeElement;const d=$("#drawer");d.innerHTML=html;d.hidden=false;$("#scrim").hidden=false;d.focus()}
+function closeDrawer(){$("#drawer").hidden=true;$("#scrim").hidden=true;if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+function poeLink(n){const base=n.split(" / ")[0].replace(/['’]/g,"").replace(/\s+/g,"_");return "https://poe2db.tw/us/"+encodeURIComponent(base).replace(/%2C/g,",")}
+function entityDrawer(name,extraNow){
+ const x=entOf(name);const n=x?x.n:name;const L=linesFor(n);
+ openDrawer(`<div class="dh"><div><h2>${esc(n)}</h2><div class="meta">${x&&x.ty?`<span class="mini">${TYPES[x.ty]||x.ty}${x.as?" · "+esc(x.as):""}</span>`:""}${x&&x.st?`<span class="kb k-${x.st}">${KINDS[x.st]}</span>`:""}</div></div><button class="ib" id="dclose" aria-label="Close">✕</button></div>
+  ${x&&x.al?`<p class="mini">Also written as: ${x.al.map(esc).join(" · ")}</p>`:""}
+  ${extraNow||""}
+  <div class="bacts"><button class="btn sm pri" data-addent="${esc(n)}">＋ Add to a build</button><button class="btn sm" data-cmpadd="${esc(n)}">Compare</button><a class="btn sm" href="${poeLink(n)}" target="_blank" rel="noopener">poe2db ↗</a></div>
+  ${L.subj.length?`<h3 class="mini">About it · ${L.subj.length}</h3>${L.subj.map(i=>lineHTML(E[i],[lc(n)])).join("")}`:""}
+  ${L.ment.length?`<h3 class="mini">Mentioned in · ${L.ment.length}</h3>${L.ment.slice(0,40).map(i=>lineHTML(E[i],[lc(n)])).join("")}`:""}
+  ${!L.subj.length&&!L.ment.length?`<div class="empty">No line in the notes mentions ${esc(n)}.</div>`:""}
+  <p class="mini">poe2db pages for names new in 1.0 may not exist yet.</p>`);
+}
+function nodeDrawer(asc,id){const n=(LAY[asc]||{n:[]}).n.find(z=>z[0]===id);if(!n)return;
+ entityDrawer(n[3],`<div class="now"><span class="mini">Before 1.0 · ${n[4]==="start"?"Ascendancy start":n[4]==="notable"?"Notable":"Small passive"}</span><br>${n[5].length?n[5].map(esc).join("<br>"):"—"}</div>`)}
+function openPop(anchor,items){const p=$("#pop");p.innerHTML=items.map((it,i)=>`<button role="menuitem" data-pi="${i}">${esc(it[0])}</button>`).join("");p.hidden=false;
+ const r=anchor.getBoundingClientRect();const w=Math.min(320,innerWidth*.92);p.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+"px";p.style.top=Math.min(r.bottom+6,innerHeight-p.offsetHeight-8)+"px";
+ p.onclick=ev=>{const b=ev.target.closest("[data-pi]");if(!b)return;p.hidden=true;items[+b.dataset.pi][1]()};p.querySelector("button")?.focus()}
+function addMenu(anchor,name){
+ if(!name){toast("This line has no single subject to add. Star it instead.");return}
+ const f=fieldFor(name);const label=FIELDS.find(x=>x[0]===f)[1].split(",")[0].toLowerCase();
+ const items=ST.builds.map(b=>[`${b.name||"Untitled build"} → ${label}`,()=>{addTerm(b,f,name);toast(`Added ${name} to ${b.name}`);render()}]);
+ items.push(["New build with this",()=>{const b=newBuild();b.name=name+" build";addTerm(b,f,name);location.hash="#builds";render()}]);
+ openPop(anchor,items);
+}
+
+/* ---------- sources ---------- */
+function renderSources(){
+ const m=D.meta;
+ $("#srcbody").innerHTML=`
+  <p>${m.status==="translated"?`GGG's English 1.0 notes aren't posted yet. This page uses the notes from the Chinese (Tencent) client, which went up first, in a community English translation. Existing names use their official English. Names new in 1.0 are translations and may change.`:`This page uses GGG's official 1.0 patch notes.`}</p>
+  <h3>Where the data comes from</h3>
+  <ul>
+   <li><a href="${esc(m.url)}" target="_blank" rel="noopener">poe2db: Version 1.0.0</a>, the translated notes and a compilation of Jonathan Rogers' interviews.</li>
+   <li><a href="https://github.com/jackietieu/path-of-exile-2-1.0-patch-notes-en" target="_blank" rel="noopener">The English translation on GitHub</a>, the copy parsed here (${E.length} lines).</li>
+   <li><a href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2" target="_blank" rel="noopener">Path of Building PoE2</a>, for the pre-1.0 ascendancy layouts.</li>
+   <li><a href="https://www.youtube.com/watch?v=lOP0IFfKK9g" target="_blank" rel="noopener">ExileCon roundtable</a> and the <a href="https://claude.ai/artifact/VFW2p6mQa2YscZf9eQ7ww6" target="_blank" rel="noopener">Nebuloch change check</a> for context from before the notes.</li>
+  </ul>
+  <h3>How lines are labelled</h3>
+  <ul>
+   <li><b>New, Removed, Reworked, Renamed, Changed</b> come from the line's own wording ("Added", "Removed", "Reworked", "renamed").</li>
+   <li><b>Likely buff / Likely nerf</b> is an automatic guess from the before and after numbers, flipped for costs, cooldowns, reservations, requirements and "less" or "reduced" stats. It's often right and sometimes wrong, so read the line.</li>
+   <li><b>Before → after chips</b> pair "(previously X)" with the nearest number before it. Check the line when it holds several numbers.</li>
+   <li>Names in bold become links. A name is filed under the line it starts, or the list of names that opens it.</li>
+  </ul>
+  <h3>Your data</h3>
+  <ul><li>Builds and starred lines are ${ST.mode==="db"?"saved to your account, private to you,":"saved in this browser only on this device"} and keyed to each line's text, so they survive the switch to GGG's official notes wherever the wording matches.</li></ul>`;
+}
+
+/* ---------- router & events ---------- */
+const VIEWS=["notes","new","compare","asc","builds","sources"];
+function render(){
+ const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"notes";S.view=v;
+ $$(".view").forEach(s=>s.hidden=s.id!=="v-"+v);
+ $$("#tabs a").forEach(a=>a.setAttribute("aria-current",a.getAttribute("href")==="#"+v?"page":"false"));
+ const bt=$('#tabs a[href="#builds"]');bt.innerHTML="Builds"+(ST.builds.length?`<span class="n">${ST.builds.length}</span>`:"");
+ ({notes:renderNotes,new:renderNew,compare:renderCompare,asc:renderAsc,builds:renderBuilds,sources:renderSources})[v]();
+}
+let qT=0;
+$("#q").addEventListener("input",ev=>{clearTimeout(qT);qT=setTimeout(()=>{S.q=ev.target.value;S.limit=200;renderNotes()},140)});
+$("#nq").addEventListener("input",ev=>{S.nq=ev.target.value;renderNew()});
+$("#fbtn").addEventListener("click",ev=>{const f=$("#filters");const o=f.classList.toggle("closed");ev.currentTarget.setAttribute("aria-expanded",String(!o))});
+$("#cmpform").addEventListener("submit",ev=>{ev.preventDefault();const v=$("#cmpq").value.trim();if(!v)return;if(S.cmp.length>=3)S.cmp.shift();S.cmp.push(v);$("#cmpq").value="";saveUI();renderCompare()});
+$("#cmpclear").addEventListener("click",()=>{S.cmp=[];saveUI();renderCompare()});
+$("#scrim").addEventListener("click",closeDrawer);
+addEventListener("hashchange",()=>{closeDrawer();$("#pop").hidden=true;render();scrollTo(0,0)});
+addEventListener("keydown",ev=>{if(ev.key==="Escape"){if(!$("#pop").hidden)$("#pop").hidden=true;else if(!$("#drawer").hidden)closeDrawer()}
+ if((ev.key==="Enter"||ev.key===" ")&&ev.target.matches&&ev.target.matches("g.an")){ev.preventDefault();nodeDrawer(ev.target.dataset.asc,ev.target.dataset.node)}});
+document.addEventListener("click",ev=>{
+ const t=ev.target;const c=s=>t.closest(s);let el;
+ if(!c("#pop")&&!c("[data-addline],[data-addent]"))$("#pop").hidden=true;
+ if(el=c("#dclose"))return closeDrawer();
+ if(el=c("[data-e]"))return entityDrawer(el.dataset.e);
+ if(el=c("g.an"))return nodeDrawer(el.dataset.asc,el.dataset.node);
+ if(el=c("[data-star]")){const e=E[+el.dataset.star];ST.stars.has(e.key)?ST.stars.delete(e.key):ST.stars.add(e.key);queueSave();
+  $$(`[data-star="${e.id}"]`).forEach(b=>{b.setAttribute("aria-pressed",String(ST.stars.has(e.key)));b.closest(".ln")?.classList.toggle("starred",ST.stars.has(e.key))});if(S.view==="notes")renderFilters();return}
+ if(el=c("[data-addline]")){const e=E[+el.dataset.addline];return addMenu(el,e.j||(e.n&&e.n.length===1?e.n[0]:""))}
+ if(el=c("[data-addent]"))return addMenu(el,el.dataset.addent);
+ if(el=c("[data-cmpadd]")){const n=el.dataset.cmpadd;if(!S.cmp.some(x=>lc(x)===lc(n))){if(S.cmp.length>=3)S.cmp.shift();S.cmp.push(n)}saveUI();closeDrawer();location.hash="#compare";return render()}
+ if(el=c("[data-f]")){const set=S[el.dataset.f];const v=el.dataset.v;set.has(v)?set.delete(v):set.add(v);S.limit=200;saveUI();return renderNotes()}
+ if(el=c("[data-rm]")){const k=el.dataset.rm;if(k==="star")S.star=false;else if(k==="bf")S.bf="";else S[k].delete(el.dataset.v);saveUI();return renderNotes()}
+ if(el=c("#freset")){S.cats.clear();S.kinds.clear();S.guess.clear();S.star=false;S.bf="";saveUI();return renderNotes()}
+ if(el=c("#morebtn")){S.limit+=200;return renderNotes()}
+ if(el=c("[data-preset]")){S.cmp=[...PRESETS[+el.dataset.preset]];saveUI();return renderCompare()}
+ if(el=c("[data-cmprm]")){S.cmp.splice(+el.dataset.cmprm,1);saveUI();return renderCompare()}
+ if(el=c("button[data-asc]")){S.asc=el.dataset.asc;saveUI();return renderAsc()}
+ if(el=c("[data-bid]")){S.bid=el.dataset.bid;saveUI();return renderBuilds()}
+ if(el=c("[data-newb]")){newBuild();return render()}
+ if(el=c("[data-tpl]")){newBuild(TEMPLATES[+el.dataset.tpl]);return render()}
+ if(el=c("[data-tagrm]")){const [f,i]=el.dataset.tagrm.split("|");const b=ST.builds.find(x=>x.id===S.bid);b[f].splice(+i,1);queueSave();return renderBuilds()}
+ if(el=c("#bshow")){S.bf=S.bid;S.cats.clear();S.kinds.clear();S.guess.clear();S.q="";$("#q").value="";saveUI();location.hash="#notes";return}
+ if(el=c("#bdel")){const b=ST.builds.find(x=>x.id===S.bid);if(!b)return;if(el.dataset.confirm!=="1"){el.dataset.confirm="1";el.textContent="Tap again to delete "+(b.name||"this build");return}
+  ST.builds=ST.builds.filter(x=>x.id!==b.id);if(S.bf===b.id)S.bf="";S.bid="";saveUI();queueSave();return render()}
+ if(el=c("#bcopy")){const b=ST.builds.find(x=>x.id===S.bid);const txt=[b.name,[b.cls,b.asc].filter(Boolean).join(" / "),...FIELDS.map(([f,l])=>(b[f]||[]).length?l+": "+b[f].join(", "):"").filter(Boolean),b.notes].filter(Boolean).join("\n");
+  navigator.clipboard?.writeText(txt).then(()=>toast("Copied"),()=>toast("Couldn't copy. Select the text instead."));return}
+});
+document.addEventListener("change",ev=>{const t=ev.target;
+ if(t.id==="fstar"){S.star=t.checked;return renderNotes()}
+ if(t.id==="fbuild"){S.bf=t.value;saveUI();return renderNotes()}
+ if(t.dataset.bf==="cls"||t.dataset.bf==="asc"){const b=ST.builds.find(x=>x.id===S.bid);b[t.dataset.bf]=t.value;if(t.dataset.bf==="cls"&&b.asc&&!(CLASSES[t.value]||[]).includes(b.asc))b.asc="";queueSave();return renderBuilds()}
+});
+let bT=0;
+document.addEventListener("input",ev=>{const t=ev.target;if(t.dataset.bf==="name"||t.dataset.bf==="notes"){const b=ST.builds.find(x=>x.id===S.bid);b[t.dataset.bf]=t.value;clearTimeout(bT);bT=setTimeout(()=>{queueSave();if(t.dataset.bf==="name"){const it=$(`[data-bid="${b.id}"] b`);if(it)it.textContent=b.name||"Untitled build"}},400)}});
+/* ---------- build field autocomplete ---------- */
+const FIELD_TYPES={skills:["skill"],supports:["support","lineage"],uniques:["unique"],weapons:["weapon","base"],passives:["node","keystone","notable","passive"],keywords:[]};
+let AC={f:"",items:[],act:-1};
+function acPool(){
+ if(acPool.p)return acPool.p;
+ const seen=new Set(),pool=[];
+ const add=(n,ty,st,as)=>{const k=lc(n);if(!n||seen.has(k))return;seen.add(k);pool.push({n,ty,st,as,k})};
+ WEAPONS.forEach(w=>add(w[0],"weapon",null,null));
+ X.forEach(x=>add(x.n,x.ty,x.st,x.as));
+ TEMPLATES.forEach(t=>FIELDS.forEach(([f,,ty])=>(t[f]||[]).forEach(n=>add(n,FIELD_TYPES[f][0]||"",null,null))));
+ return acPool.p=pool;
+}
+function acSuggest(f,q){
+ const b=ST.builds.find(x=>x.id===S.bid);const have=new Set((b&&b[f]||[]).map(lc));
+ const types=FIELD_TYPES[f]||[];const t=lc(q).trim();
+ ST.builds.forEach(o=>(o[f]||[]).forEach(n=>{if(!acPool().some(p=>p.k===lc(n)))acPool().push({n,ty:types[0]||"",st:null,as:null,k:lc(n)})}));
+ if(!t)return [];
+ const out=[];
+ acPool().forEach(p=>{if(have.has(p.k))return;if(types.length&&!types.includes(p.ty))return;let sc=-1;
+  if(p.k===t)sc=100;else if(p.k.startsWith(t))sc=80;else if(p.k.split(/[\s'\-\/]+/).some(w=>w.startsWith(t)))sc=60;else if(p.k.includes(t))sc=40;
+  if(sc<0)return;
+  if(p.st)sc+=5;
+  out.push([sc-p.n.length/100,p])});
+ out.sort((a,b)=>b[0]-a[0]);
+ const items=out.slice(0,8).map(x=>x[1]);
+ if(!items.some(p=>p.k===t))items.push({n:q.trim(),free:true});
+ return items;
+}
+function acRender(input){
+ const f=input.dataset.addto;const ul=$(`#ac-${f}`);if(!ul)return;
+ const seg=input.value.split(",").pop();
+ AC.f=f;AC.items=acSuggest(f,seg);AC.act=AC.items.length&&!AC.items[0].free?0:-1;
+ if(!AC.items.length){acClose(input);return}
+ const t=seg.trim();
+ ul.innerHTML=AC.items.map((p,i)=>p.free
+  ?`<li role="option" id="ac-${f}-${i}" class="free" data-aci="${i}" aria-selected="${i===AC.act}"><span class="nm2">Add “${esc(p.n)}”</span><span class="ty">no line mentions it</span></li>`
+  :`<li role="option" id="ac-${f}-${i}" data-aci="${i}" aria-selected="${i===AC.act}"><span class="nm2">${hl(p.n,[t])}</span>${p.st?`<span class="kb k-${p.st}">${KINDS[p.st]}</span>`:""}<span class="ty">${esc([TYPES[p.ty]||"",p.as||""].filter(Boolean).join(" · "))}</span></li>`).join("");
+ ul.hidden=false;input.setAttribute("aria-expanded","true");acMark(input);
+}
+function acMark(input){const f=input.dataset.addto;$$(`#ac-${f} li`).forEach((li,i)=>li.setAttribute("aria-selected",String(i===AC.act)));
+ if(AC.act>=0){input.setAttribute("aria-activedescendant",`ac-${f}-${AC.act}`);$(`#ac-${f}-${AC.act}`)?.scrollIntoView({block:"nearest"})}else input.removeAttribute("aria-activedescendant")}
+function acClose(input){const ul=input&&$(`#ac-${input.dataset.addto}`);if(ul)ul.hidden=true;if(input){input.setAttribute("aria-expanded","false");input.removeAttribute("aria-activedescendant")}AC.items=[];AC.act=-1}
+function acPick(input,name){
+ const b=ST.builds.find(x=>x.id===S.bid);if(!b)return;const f=input.dataset.addto;
+ const parts=input.value.split(",");parts.pop();parts.push(name);
+ addTerm(b,f,parts.join(","));renderBuilds();const n=$(`#in-${f}`);n&&n.focus();
+}
+document.addEventListener("input",ev=>{const t=ev.target;if(t.dataset&&t.dataset.addto)acRender(t)});
+document.addEventListener("focusin",ev=>{const t=ev.target;if(t.dataset&&t.dataset.addto&&t.value.trim())acRender(t)});
+document.addEventListener("focusout",ev=>{const t=ev.target;if(t.dataset&&t.dataset.addto)setTimeout(()=>{if(document.activeElement!==t)acClose(t)},150)});
+document.addEventListener("mousedown",ev=>{const li=ev.target.closest(".ac li");if(li)ev.preventDefault()});
+document.addEventListener("click",ev=>{const li=ev.target.closest(".ac li");if(!li)return;const input=li.closest(".acw").querySelector("input");const p=AC.items[+li.dataset.aci];if(p)acPick(input,p.n)});
+document.addEventListener("keydown",ev=>{const t=ev.target;if(!(t.dataset&&t.dataset.addto))return;
+ const open=AC.items.length&&AC.f===t.dataset.addto;
+ if(ev.key==="ArrowDown"&&open){ev.preventDefault();AC.act=(AC.act+1)%AC.items.length;acMark(t)}
+ else if(ev.key==="ArrowUp"&&open){ev.preventDefault();AC.act=AC.act<=0?AC.items.length-1:AC.act-1;acMark(t)}
+ else if(ev.key==="Escape"&&open){ev.preventDefault();ev.stopPropagation();acClose(t)}
+ else if(ev.key==="Tab"&&open&&AC.act>=0&&t.value.trim()){ev.preventDefault();acPick(t,AC.items[AC.act].n)}
+ else if(ev.key==="Enter"){ev.preventDefault();
+  if(open&&AC.act>=0)acPick(t,AC.items[AC.act].n);
+  else if(t.value.trim()){const b=ST.builds.find(x=>x.id===S.bid);addTerm(b,t.dataset.addto,t.value);const f=t.dataset.addto;renderBuilds();const n=$(`#in-${f}`);n&&n.focus()}}
+},true);
+
+/* ---------- boot ---------- */
+(async()=>{
+ try{
+  const [n,l]=await Promise.all([fetch("data/notes.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}),fetch("data/asclayout.json").then(r=>r.ok?r.json():{}).catch(()=>({}))]);
+  D=n;LAY=l;prep();$("#loading").remove();renderHead();render();
+ }catch(err){$("#loading").textContent="The patch notes data didn't load. Reload the page to try again.";$("#banner").textContent="Data failed to load."}
+ initDb();
+})();
+}
+</script>
+</body>
+</html>
