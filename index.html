@@ -870,7 +870,7 @@ function addTerm(b,f,raw){const parts=raw.split(",").map(s=>s.trim()).filter(Boo
 function fieldFor(name){const x=entOf(name);const ty=x&&x.ty;if(ty==="skill")return"skills";if(ty==="support"||ty==="lineage")return"supports";if(ty==="unique")return"uniques";if(["node","passive","keystone","notable"].includes(ty))return"passives";if(ty==="base"||WMAP.has(lc(name)))return"weapons";if(TREEBY.has(lc(name)))return"passives";return"keywords"}
 
 /* ---------- Path of Building import ---------- */
-const DV="20261208g"; /* bump when a data file changes so browsers fetch the new copy */
+const DV="20261208i"; /* bump when a data file changes so browsers fetch the new copy */
 let TREE=null;
 async function loadTree(){if(!TREE)TREE=await fetch("data/treenames.json?v="+DV).then(r=>r.ok?r.json():{n:{}}).catch(()=>({n:{}}));return TREE}
 async function pobDoc(raw){
@@ -1011,21 +1011,41 @@ function patchUnique(n,d){
  const wrap=t=>t.replace(/(^|[^\d(])(\d[\d.]*-\d[\d.]*)(?!\d)/g,"$1($2)");
  let name=n,base=d[0],imps=[...d[1]],mods=[...d[2]],hits=0;const added=[];
  const sents=L.flatMap(e=>[e.t,...(e.x||[])]).map(strip).flatMap(t=>t.split(/(?<=\.)\s+(?=[A-Z])/));
- for(const t of sents){
+ const put=(f)=>{f=f.trim().replace(/[,;]$/,"");if(!/[a-z]{2}/i.test(f))return;f=wrap(f);f=f.charAt(0).toUpperCase()+f.slice(1);const nf=norm(f);
+  for(const arr of [mods,imps,added]){const i=arr.findIndex(x=>norm(x)===nf);if(i>=0){arr[i]=f;hits++;return}}added.push(f);hits++};
+ for(let t of sents){
   let m;
-  if((m=t.match(/renamed to ([^.,]+)/i))){name=m[1].replace(/^"|"$/g,"").trim();hits++}
+  if((m=t.match(/renamed to ([^.,]+)/i))){name=m[1].replace(/^"|"$/g,"").trim();hits++;continue}
   if((m=t.match(/now found on the (.+?) base item type/i))){base=m[1].trim();hits++}
-  const rem=t.match(/\bno longer (?:has|grants?|provides?)\s+(.+?)(?:\.|$)/i);
-  if(rem)rem[1].split(/,\s*(?:or\s+|and\s+)?|\s+or\s+/).forEach(f=>{const nf=norm(f);if(nf.length<6)return;
-   for(const arr of [mods,imps]){const i=arr.findIndex(x=>{const nx=norm(x);return nx.includes(nf)||nf.includes(nx)});if(i>=0){arr.splice(i,1);hits++;break}}});
-  const rx=/([+\-]?\(?\d[\d.]*(?:\s*[-–]\s*\d[\d.]*)?\)?%?)\s+([^()]*?)\s*\((?:both )?previously ([+\-]?\(?\d[\d.]*(?:\s*[-–]\s*\d[\d.]*)?\)?%?)[^)]*\)/g;
-  for(const v of t.matchAll(rx)){const nv=plain(v[1]).replace(/[()\s]/g,""),ov=plain(v[3]).replace(/[()\s%+]/g,""),key=norm(v[2]).split(" ").filter(w=>w.length>2&&w!=="increased").slice(0,3);
-   for(const arr of [mods,imps]){const i=arr.findIndex(x=>{const px=plain(x);const nx=norm(x);return px.includes(ov)&&key.every(w=>nx.includes(w))});
-    if(i>=0){const px=plain(arr[i]);const nn=nv.replace(/[%+]/g,"").replace(/^-/,"");let r=px.replace(ov,nn);if(/^[+\-]/.test(nv))r=r.replace(new RegExp("[+\\-]?"+nn.replace(/[.\-]/g,"\\$&")),nv.replace(/%$/,""));arr[i]=wrap(r);hits++;break}}}
-  if(!/previously|no longer/i.test(t)){const ad=t.match(/\b(?:now|also)\s+(?:also\s+)?(?:grants?|has|have|provides?)\s+(.+?)\.?$/i);
-   let stop=false;if(ad)ad[1].split(/,\s*(?:and\s+)?|\s+and\s+(?=[A-Z+\-\d(])/).forEach(f=>{f=f.trim();if(stop||!f||/^[a-z]/.test(f)&&!/^the /.test(f)||f.length>140)return;
-    const sk=f.match(/^the (.+?) Skill\b/i);if(sk){f="Grants Skill: "+sk[1];stop=true}else if(/^the /i.test(f))return;f=wrap(f);
-    const nf=norm(f);if(mods.some(x=>norm(x)===nf)||added.some(x=>norm(x)===nf))return;added.push(f.charAt(0).toUpperCase()+f.slice(1));hits++})}
+  /* removals: "No longer has A, B or C" up to ", and now ..." */
+  const rem=t.match(/\bno longer (?:has|grants?|provides?|have)\s+(.+?)(?=,?\s+(?:and|but)\s+(?:it\s+)?(?:now|also|instead)\b|\.\s|\.$|$)/i);
+  if(rem){rem[1].split(/,\s*(?:or\s+|and\s+)?|\s+or\s+/).forEach(f=>{const skm=f.match(/^(?:the )?(.+?) Skill$/i);
+    if(skm){const nk=lc(skm[1]);for(const arr of [mods,imps]){const i=arr.findIndex(x=>/skill:/i.test(x)&&lc(x).includes(nk));if(i>=0){arr.splice(i,1);hits++;return}}}
+    const nf=norm(f.replace(/^the /i,""));if(nf.length<6)return;
+    for(const arr of [mods,imps]){const i=arr.findIndex(x=>{const nx=norm(x);return nx.includes(nf)||nf.includes(nx)});if(i>=0){arr.splice(i,1);hits++;break}}});
+   t=t.slice(0,rem.index)+" "+t.slice(rem.index+rem[0].length)}
+  /* value changes: "X something (previously Y)" */
+  const rx=/([+\-]?\(?\d[\d.]*(?:\s*[-–]\s*\d[\d.]*)?\)?%?)\s+([^()]*?)\s*\((?:both )?previously:? ([+\-]?\(?\d[\d.]*(?:\s*[-–]\s*\d[\d.]*)?\)?%?)([^)]*)\)/g;
+  const cuts=[];
+  for(const v of t.matchAll(rx)){const nv=plain(v[1]).replace(/[()\s]/g,""),ov=plain(v[3]).replace(/[()\s%+]/g,""),key=norm(v[2]).split(" ").filter(w=>w.length>2&&!["increased","the","and","with","your"].includes(w)).slice(0,3);
+   const pre=t.slice(0,v.index);let st=0;for(const mm of pre.matchAll(/\b(?:grants?|has|have|provides?)\s+|,\s+(?:and\s+)?|\.\s+/gi))st=mm.index+mm[0].length;
+   cuts.push([st,v.index+v[0].length]);let done=false;
+   for(const arr of [mods,imps]){const i=arr.findIndex(x=>plain(x).includes(ov)&&key.every(w=>norm(x).includes(w)));
+    if(i>=0){const px=plain(arr[i]);const nn=nv.replace(/[%+]/g,"").replace(/^-/,"");let r=px.replace(ov,nn);if(/^[+\-]/.test(nv))r=r.replace(new RegExp("[+\\-]?"+nn.replace(/[.\-]/g,"\\$&")),nv.replace(/%$/,""));arr[i]=wrap(r);hits++;done=true;break}}
+   if(!done&&/[a-z]{3}/i.test(v[4]||"")&&!/per second|at gem|at level/i.test(v[4])){const ot=norm(v[3]+v[4]);const clause=(t.slice(st,v.index)+v[1]+" "+v[2]).trim();
+    for(const arr of [mods,imps]){const i=arr.findIndex(x=>{const nx=norm(x);return nx.includes(ot)||ot.includes(nx)});if(i>=0){arr[i]=wrap(clause.charAt(0).toUpperCase()+clause.slice(1));hits++;done=true;break}}}
+   if(!done){const clause=(t.slice(st,v.index)+v[1]+" "+v[2]).trim();if(!/^[a-z]/.test(clause)||/^\d|^[+\-]/.test(clause)){
+     for(const arr of [mods,imps]){const i=arr.findIndex(x=>key.length&&key.every(w=>norm(x).includes(w)));if(i>=0){arr.splice(i,1);break}}put(clause)}}}
+  cuts.sort((x,y)=>y[0]-x[0]).forEach(([x,y])=>{t=t.slice(0,x)+t.slice(y)});
+  /* additions: "now grants A, B, and the X Skill" */
+  const ad=t.match(/\b(?:now|also|instead)\s+(?:also\s+)?(?:grants?|has|have|provides?|gains?)\s+(.+?)\.?\s*$/i)||t.match(/^(?:Now\s+)?(?:Grants?|Has|Provides?)\s+(.+?)\.?\s*$/);
+  let stop=false;
+  const parts=ad?ad[1].split(/,\s*(?:and\s+)?/).reduce((a,f)=>{if(a.length&&/^every\b|^while\b|^when\b/i.test(a[a.length-1])&&a[a.length-1].split(" ").length<5)a[a.length-1]+=", "+f;else a.push(f);return a},[]):[];
+  if(ad)parts.forEach(f=>{f=f.trim();if(stop||!f||f.length>140)return;
+   const um=f.match(/^the unique modifier (.+)/i);if(um)f=um[1];
+   const sk=f.match(/^(?:the )?(.+?) Skill\b/);if(sk&&/^[A-Z]/.test(sk[1])&&(/^the /i.test(f)||/Skill\s*$/.test(f))){f="Grants Skill: "+sk[1].replace(/^the /i,"");stop=true}
+   else if(/^the /i.test(f)||/^[a-z]/.test(f))return;
+   put(f)});
  }
  return hits?{name,base,imps,mods:[...mods,...added]}:null}
 function pidText(n,d,b,st){const L=[`Item Class: ${b?b[0]:"Item"}`,"Rarity: Unique",n,d[0],"--------"];
