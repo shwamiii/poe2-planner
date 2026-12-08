@@ -558,9 +558,9 @@ function newBuild(t){const b=Object.assign({id:uid(),name:"New build",cls:"",asc
 function renderBuilds(){
  const cur=ST.builds.find(b=>b.id===S.bid)||ST.builds[0];if(cur)S.bid=cur.id;
  $("#blist").innerHTML=ST.builds.map(b=>`<button class="bitem" data-bid="${esc(b.id)}" aria-current="${b.id===S.bid}"><b>${esc(b.name||"Untitled build")}</b><span>${esc([b.asc||b.cls].filter(Boolean).join(""))||"No class yet"}</span></button>`).join("")+
-  `<button class="btn" data-newb="">＋ New build</button>${TEMPLATES.map((t,i)=>`<button class="btn sm" data-tpl="${i}">From template: ${esc(t.name)}</button>`).join("")}<p class="savest" id="savest"></p>`;
+  `<button class="btn" data-newb="">＋ New build</button><button class="btn" data-pobopen="">Import from Path of Building</button>${TEMPLATES.map((t,i)=>`<button class="btn sm" data-tpl="${i}">From template: ${esc(t.name)}</button>`).join("")}<p class="savest" id="savest"></p>`;
  setSaveNote();
- if(!cur){$("#bed").innerHTML=`<div class="empty">No builds yet. Start one, or load the Nebuloch Infernalist template to see how it reads.</div>`;return}
+ if(!cur){$("#bed").innerHTML=`<div class="empty">No builds yet. Import one from Path of Building, start one by hand, or load the Nebuloch Infernalist template to see how it reads.</div>`;return}
  const ascOpts=(CLASSES[cur.cls]||Object.values(CLASSES).flat());
  $("#bed").innerHTML=`<div class="bed">
   <div class="form">
@@ -589,6 +589,98 @@ function impactHTML(b){
 }
 function addTerm(b,f,raw){const parts=raw.split(",").map(s=>s.trim()).filter(Boolean);if(!parts.length)return;b[f]=b[f]||[];parts.forEach(p=>{const x=entOf(p);const n=x?x.n:p;if(!b[f].some(t=>lc(t)===lc(n)))b[f].push(n)});queueSave()}
 function fieldFor(name){const x=entOf(name);const ty=x&&x.ty;if(ty==="skill")return"skills";if(ty==="support"||ty==="lineage")return"supports";if(ty==="unique")return"uniques";if(["node","passive","keystone","notable"].includes(ty))return"passives";if(ty==="base"||WMAP.has(lc(name)))return"weapons";return"keywords"}
+
+/* ---------- Path of Building import ---------- */
+let TREE=null;
+async function loadTree(){if(!TREE)TREE=await fetch("data/treenames.json").then(r=>r.ok?r.json():{n:{}}).catch(()=>({n:{}}));return TREE}
+async function pobDoc(raw){
+ let s=String(raw||"").trim();if(!s)throw new Error("empty");
+ if(/^https?:\/\/|pobb\.in\/|poe\.ninja\//i.test(s))throw new Error("link");
+ if(!s.startsWith("<")){
+  const b=s.replace(/\s+/g,"").replace(/-/g,"+").replace(/_/g,"/");
+  let bin;try{bin=atob(b+"===".slice((b.length+3)%4))}catch(e){throw new Error("code")}
+  const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
+  try{s=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"))).text()}catch(e){throw new Error("code")}
+ }
+ const doc=new DOMParser().parseFromString(s,"application/xml");
+ const root=doc.documentElement;
+ if(!root||doc.querySelector("parsererror"))throw new Error("code");
+ if(root.nodeName==="PathOfBuilding")throw new Error("poe1");
+ if(!doc.querySelector("Build"))throw new Error("code");
+ return doc;
+}
+function pobRead(doc,tree){
+ const at=(el,a)=>el?el.getAttribute(a)||"":"";
+ const kids=(el,tag)=>el?[...el.children].filter(c=>c.nodeName===tag):[];
+ const B=doc.querySelector("Build");
+ const out={cls:at(B,"className"),asc:at(B,"ascendClassName"),skills:[],supports:[],uniques:[],weapons:[],passives:[],small:0,unknown:0,treeVer:"",title:""};
+ if(out.asc==="None")out.asc="";
+ const push=(f,n)=>{n=String(n||"").trim();if(n&&!out[f].some(t=>lc(t)===lc(n)))out[f].push(n)};
+ /* tree: active spec, plus weapon-set passives */
+ const T=doc.querySelector("Tree");const specs=kids(T,"Spec");
+ const sp=specs[(parseInt(at(T,"activeSpec"))||1)-1]||specs[0];
+ const ids=new Set();
+ if(sp){out.treeVer=at(sp,"treeVersion");out.title=at(sp,"title");
+  [sp,...[...sp.children].filter(c=>/^WeaponSet\d/.test(c.nodeName))].forEach(el=>at(el,"nodes").split(",").forEach(i=>{i=i.trim();if(/^\d+$/.test(i))ids.add(i)}))}
+ const TN=(tree&&tree.n)||{};
+ ids.forEach(i=>{const n=TN[i];if(n)push("passives",n[0]);else out.small++});
+ out.named=out.passives.length;
+ /* skills: enabled groups and gems in the active skill set */
+ const SK=doc.querySelector("Skills");const sets=kids(SK,"SkillSet");
+ const set=sets.find(x=>at(x,"id")===at(SK,"activeSkillSet"))||sets[0]||SK;
+ kids(set,"Skill").filter(g=>at(g,"enabled")!=="false"&&at(g,"removed")!=="true").forEach(g=>kids(g,"Gem").forEach(gem=>{
+  if(at(gem,"enabled")==="false")return;
+  const n=at(gem,"nameSpec");if(!n)return;
+  const x=entOf(n);const sup=/support/i.test(at(gem,"gemId"))||/^support/i.test(at(gem,"skillId"))||(x&&(x.ty==="support"||x.ty==="lineage"));
+  push(sup?"supports":"skills",n);
+ }));
+ /* items: equipped in the active item set, plus jewels socketed in the tree */
+ const IT=doc.querySelector("Items");const items=new Map(kids(IT,"Item").map(i=>[at(i,"id"),i.textContent]));
+ const isets=kids(IT,"ItemSet");const iset=isets.find(x=>at(x,"id")===at(IT,"activeItemSet"))||isets[0];
+ const used=[];
+ if(iset)kids(iset,"Slot").forEach(s=>{const id=at(s,"itemId");if(id&&id!=="0"&&items.has(id))used.push([at(s,"name"),items.get(id)])});
+ else items.forEach(t=>used.push(["",t]));
+ if(sp)kids(kids(sp,"Sockets")[0],"Socket").forEach(s=>{const id=at(s,"itemId");if(id&&id!=="0"&&items.has(id))used.push(["Jewel",items.get(id)])});
+ used.forEach(([slot,txt])=>{
+  const L=txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);const r=L.findIndex(l=>/^Rarity:/i.test(l));if(r<0)return;
+  if(/unique/i.test(L[r]))push("uniques",L[r+1]);
+  if(/^weapon/i.test(slot)){const head=lc(L.slice(r+1,r+3).join(" "));const w=WEAPONS.find(w=>WMAP.get(lc(w[0])).re.test(head));if(w)push("weapons",w[0])}
+ });
+ out.skills=out.skills.filter(s=>!out.supports.some(t=>lc(t)===lc(s)));
+ return out;
+}
+function pobDrawer(){
+ openDrawer(`<div class="dh"><div><h2>Import from Path of Building</h2></div><button class="ib" id="dclose" aria-label="Close">✕</button></div>
+  <p>In Path of Building, open <b>Import/Export Build</b>, press <b>Generate</b> and copy the code. For a pobb.in or poe.ninja link, open it and copy the build code from there.</p>
+  <label class="f">Build code<textarea id="pobin" rows="6" spellcheck="false" autocomplete="off" placeholder="eNrtfVlz2…"></textarea></label>
+  <div class="bacts"><button class="btn pri" id="pobgo">Import build</button></div>
+  <p class="mini" id="pobmsg" role="status"></p>
+  <p class="mini">The import reads the class and ascendancy, skills and supports from the active skill set, the uniques you have equipped or socketed, your weapon types, and the notables, keystones and ascendancy nodes on the active tree. Small passives aren't named in the notes, so they're counted, not listed. The code is read in your browser and isn't sent anywhere.</p>`);
+ setTimeout(()=>$("#pobin")?.focus(),0);
+}
+async function pobImport(){
+ const btn=$("#pobgo"),msg=$("#pobmsg");if(!btn)return;
+ btn.disabled=true;msg.textContent="Reading the build…";
+ try{
+  const [doc,tree]=await Promise.all([pobDoc($("#pobin").value),loadTree()]);
+  const r=pobRead(doc,tree);
+  const name=(r.title&&!/^default$/i.test(r.title)?r.title:"")||[r.asc||r.cls||"Imported","build"].join(" ");
+  const b=newBuild();b.name=name;b.cls=CLASSES[r.cls]?r.cls:"";b.asc=r.asc;
+  ["skills","supports","uniques","weapons","passives"].forEach(f=>r[f].length&&addTerm(b,f,r[f].join(",")));
+  const treeOk=Object.keys((tree&&tree.n)||{}).length>0;
+  b.notes=`Imported from Path of Building on ${new Date().toISOString().slice(0,10)}${r.treeVer?` (tree ${r.treeVer.replace("_",".")})`:""}. `+
+   (treeOk?`${r.small} small passive${r.small===1?"":"s"} not listed.`:"Passive names couldn't be loaded, so the tree wasn't imported.");
+  queueSave();closeDrawer();location.hash="#builds";render();
+  toast(`Imported ${b.skills.length} skills, ${b.supports.length} supports, ${b.uniques.length} uniques, ${b.passives.length} passives`);
+ }catch(e){
+  const k=e&&e.message;
+  msg.textContent=k==="empty"?"Paste a build code first.":
+   k==="link"?"Links can't be read from this page. Open the link, copy the build code there, and paste the code instead.":
+   k==="poe1"?"That's a Path of Exile 1 build. Only Path of Exile 2 builds can be checked against these notes.":
+   "That doesn't look like a Path of Building code. Copy the whole code from Import/Export Build → Generate.";
+  btn.disabled=false;
+ }
+}
 
 /* ---------- drawer & popover ---------- */
 let lastFocus=null;
@@ -628,7 +720,7 @@ function renderSources(){
   <ul>
    <li><a href="${esc(m.url)}" target="_blank" rel="noopener">poe2db: Version 1.0.0</a>, the translated notes and a compilation of Jonathan Rogers' interviews.</li>
    <li><a href="https://github.com/jackietieu/path-of-exile-2-1.0-patch-notes-en" target="_blank" rel="noopener">The English translation on GitHub</a>, the copy parsed here (${E.length} lines).</li>
-   <li><a href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2" target="_blank" rel="noopener">Path of Building PoE2</a>, for the pre-1.0 ascendancy layouts.</li>
+   <li><a href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2" target="_blank" rel="noopener">Path of Building PoE2</a>, for the pre-1.0 ascendancy layouts and the passive names used when importing a build (trees 0.1 to 0.5).</li>
    <li><a href="https://www.youtube.com/watch?v=lOP0IFfKK9g" target="_blank" rel="noopener">ExileCon roundtable</a> and the <a href="https://claude.ai/artifact/VFW2p6mQa2YscZf9eQ7ww6" target="_blank" rel="noopener">Nebuloch change check</a> for context from before the notes.</li>
   </ul>
   <h3>How lines are labelled</h3>
@@ -681,6 +773,8 @@ document.addEventListener("click",ev=>{
  if(el=c("button[data-asc]")){S.asc=el.dataset.asc;saveUI();return renderAsc()}
  if(el=c("[data-bid]")){S.bid=el.dataset.bid;saveUI();return renderBuilds()}
  if(el=c("[data-newb]")){newBuild();return render()}
+ if(el=c("[data-pobopen]"))return pobDrawer();
+ if(el=c("#pobgo"))return pobImport();
  if(el=c("[data-tpl]")){newBuild(TEMPLATES[+el.dataset.tpl]);return render()}
  if(el=c("[data-tagrm]")){const [f,i]=el.dataset.tagrm.split("|");const b=ST.builds.find(x=>x.id===S.bid);b[f].splice(+i,1);queueSave();return renderBuilds()}
  if(el=c("#bshow")){S.bf=S.bid;S.cats.clear();S.kinds.clear();S.guess.clear();S.q="";$("#q").value="";saveUI();location.hash="#notes";return}
