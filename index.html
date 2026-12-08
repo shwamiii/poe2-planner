@@ -329,10 +329,6 @@ const WEAPONS=[["Daggers",["dagger"]],["Swords",["sword"]],["Traps",["trap"]],["
 const WMAP=new Map(WEAPONS.map(w=>[lc(w[0]),{n:w[0],re:new RegExp("\\b(?:"+w[1].map(rx).join("|")+")(?:e?s)?\\b"),g:w[2]||""}]));
 const CLASSES={Warrior:["Titan","Warbringer","Smith of Kitava"],Ranger:["Deadeye","Pathfinder"],Huntress:["Amazon","Ritualist","Spirit Walker"],Mercenary:["Tactician","Witchhunter","Gemling Legionnaire"],Monk:["Invoker","Acolyte of Chayula","Martial Artist"],Sorceress:["Stormweaver","Chronomancer","Disciple of Varashta"],Witch:["Infernalist","Blood Mage","Lich"],Druid:["Oracle","Shaman"],Duelist:["Knight","Weaponmaster"],Shadow:["Assassin","Stalker"]};
 const FIELDS=[["skills","Skills","skill"],["supports","Support gems","support"],["uniques","Uniques","unique"],["weapons","Weapon types and base items","weapon"],["passives","Passives, keystones and ascendancy nodes","node"],["keywords","Mechanics and keywords","other"]];
-const TEMPLATES=[
- {name:"Nebuloch Infernalist",cls:"Witch",asc:"Infernalist",skills:["Sunder","Forge Hammer","Boneshatter","Wind Dancer","Iron Ward","Herald of Ash","Charge Regulation"],supports:["Overextend","Garukhan's Resolve"],weapons:["One-Handed Maces"],uniques:["Nebuloch","Redflare Conduit","Coward's Legacy","Trenchtimbre","Olroth's Resolve","The Adorned","Megalomaniac","Undying Hate","Prism of Belief","Open Palm of the Dreamer"],passives:["Resonance","Pain Attunement","Dance with Death","Grinning Immolation","Beidat's Will","Beidat's Hand","Beidat's Gaze","Pyromantic Pact"],keywords:["Endurance Charge","Power Charge","Low Life","Critical Damage Bonus","Time-Lost Jewel"],notes:"787prada's 0.4 permacrit Sunder build. Redflare Conduit gives Power Charges, Resonance turns them into Endurance Charges, Nebuloch spends one to crit."},
- {name:"Amazon spear",cls:"Huntress",asc:"Amazon",skills:[],supports:[],weapons:["Spears"],uniques:["The Bringer of Rain"],passives:["Critical Strike","Penetrate"],keywords:["Spear","Accuracy","Critical Hit Chance"],notes:"Starting template. Add your skills and gear."}
-];
 
 let D=null,E=[],X=[],XI=new Map(),LAY={};
 const S={view:"notes",q:"",cats:new Set(),kinds:new Set(),guess:new Set(),star:false,bf:"",limit:200,cmp:[],asc:"",bid:"",nq:""};
@@ -558,9 +554,9 @@ function newBuild(t){const b=Object.assign({id:uid(),name:"New build",cls:"",asc
 function renderBuilds(){
  const cur=ST.builds.find(b=>b.id===S.bid)||ST.builds[0];if(cur)S.bid=cur.id;
  $("#blist").innerHTML=ST.builds.map(b=>`<button class="bitem" data-bid="${esc(b.id)}" aria-current="${b.id===S.bid}"><b>${esc(b.name||"Untitled build")}</b><span>${esc([b.asc||b.cls].filter(Boolean).join(""))||"No class yet"}</span></button>`).join("")+
-  `<button class="btn" data-newb="">＋ New build</button><button class="btn" data-pobopen="">Import from Path of Building</button>${TEMPLATES.map((t,i)=>`<button class="btn sm" data-tpl="${i}">From template: ${esc(t.name)}</button>`).join("")}<p class="savest" id="savest"></p>`;
+  `<button class="btn" data-newb="">＋ New build</button><button class="btn" data-pobopen="">Import from Path of Building</button><p class="savest" id="savest"></p>`;
  setSaveNote();
- if(!cur){$("#bed").innerHTML=`<div class="empty">No builds yet. Import one from Path of Building, start one by hand, or load the Nebuloch Infernalist template to see how it reads.</div>`;return}
+ if(!cur){$("#bed").innerHTML=`<div class="empty">No builds yet. Import one from Path of Building or start one by hand.</div>`;return}
  const ascOpts=(CLASSES[cur.cls]||Object.values(CLASSES).flat());
  $("#bed").innerHTML=`<div class="bed">
   <div class="form">
@@ -775,7 +771,6 @@ document.addEventListener("click",ev=>{
  if(el=c("[data-newb]")){newBuild();return render()}
  if(el=c("[data-pobopen]"))return pobDrawer();
  if(el=c("#pobgo"))return pobImport();
- if(el=c("[data-tpl]")){newBuild(TEMPLATES[+el.dataset.tpl]);return render()}
  if(el=c("[data-tagrm]")){const [f,i]=el.dataset.tagrm.split("|");const b=ST.builds.find(x=>x.id===S.bid);b[f].splice(+i,1);queueSave();return renderBuilds()}
  if(el=c("#bshow")){S.bf=S.bid;S.cats.clear();S.kinds.clear();S.guess.clear();S.q="";$("#q").value="";saveUI();location.hash="#notes";return}
  if(el=c("#bdel")){const b=ST.builds.find(x=>x.id===S.bid);if(!b)return;if(el.dataset.confirm!=="1"){el.dataset.confirm="1";el.textContent="Tap again to delete "+(b.name||"this build");return}
@@ -799,7 +794,6 @@ function acPool(){
  const add=(n,ty,st,as)=>{const k=lc(n);if(!n||seen.has(k))return;seen.add(k);pool.push({n,ty,st,as,k})};
  WEAPONS.forEach(w=>add(w[0],"weapon",null,null));
  X.forEach(x=>add(x.n,x.ty,x.st,x.as));
- TEMPLATES.forEach(t=>FIELDS.forEach(([f,,ty])=>(t[f]||[]).forEach(n=>add(n,FIELD_TYPES[f][0]||"",null,null))));
  return acPool.p=pool;
 }
 function acSuggest(f,q){
