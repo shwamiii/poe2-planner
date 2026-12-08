@@ -59,8 +59,13 @@ h1{font:700 clamp(28px,4.2vw,42px)/1.05 var(--f-display);letter-spacing:.02em}
 .banner{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--warn);background:var(--warn-soft);border-radius:var(--r);padding:10px 14px;font-size:15px}
 .banner.ok{border-color:var(--ok);background:var(--ok-soft)}
 .banner b{white-space:nowrap}
+.banner>[aria-hidden]{flex:none}
+.banner>span:last-child{min-width:0}
+body{overflow-wrap:break-word}
+h1,h2,h3,.ent,.tg,.nm,.chip,.bitem b{overflow-wrap:anywhere}
 nav.tabs{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
 nav.tabs .wrap{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+@media (max-width:820px){nav.tabs .wrap{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);padding-right:24px}}
 nav.tabs a{flex:none;text-decoration:none;color:var(--muted);font-weight:500;padding:14px 12px 12px;border-bottom:2px solid transparent;min-height:44px}
 nav.tabs a[aria-current="page"]{color:var(--fg);border-bottom-color:var(--accent)}
 nav.tabs .n{font:500 12px var(--f-mono);color:var(--surface);background:var(--accent);border-radius:99px;padding:1px 6px;margin-left:5px}
@@ -106,7 +111,7 @@ label.f{display:grid;gap:5px;font-size:14px;font-weight:500;color:var(--muted)}
 .vh p{color:var(--muted);max-width:70ch}
 .empty{padding:28px;border:1px dashed var(--line);border-radius:var(--r);color:var(--muted);text-align:center}
 /* badges */
-.kb,.gb{font:500 12px/1 var(--f-mono);padding:4px 7px;border-radius:5px;white-space:nowrap;letter-spacing:.02em}
+.kb,.gb{font:500 12px/1 var(--f-mono);padding:4px 7px;border-radius:5px;white-space:nowrap;letter-spacing:.02em;flex:none}
 .k-new{color:var(--new);background:var(--new-soft)}.k-removed{color:var(--rm);background:var(--rm-soft)}
 .k-reworked{color:var(--rw);background:var(--rw-soft)}.k-renamed{color:var(--info);background:var(--info-soft)}
 .k-changed{color:var(--muted);background:var(--sunk)}.k-fix{color:var(--muted);background:var(--sunk)}.k-note{color:var(--muted);background:var(--sunk)}
@@ -179,7 +184,7 @@ mark{background:var(--brass-soft);color:inherit;border-radius:3px;padding:0 1px}
  .nm.has{border-left:3px solid var(--brass)}
  .wide{grid-column:1/-1}
  .rlist{display:grid;gap:6px;font-size:15px}
- .rlist div{display:flex;gap:8px;align-items:baseline}
+ .rlist div{display:flex;gap:8px;align-items:baseline;min-width:0}
  </style>
  <section id="v-new" class="view" hidden>
   <div class="vh"><h2>What's new in 1.0</h2><p>Everything the notes add, remove or rename, as clickable lists. A brass edge means other lines in the notes also mention it. Tap any name for every line about it.</p></div>
@@ -217,13 +222,14 @@ mark{background:var(--brass-soft);color:inherit;border-radius:3px;padding:0 1px}
  table.nt td .why{display:block;font-size:13px;color:var(--muted)}
  .rel{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
  .rlist2{display:grid;gap:8px}
- .rlist2>div{display:flex;gap:8px;align-items:baseline;font-size:15px}
+ .rlist2>div{display:flex;gap:8px;align-items:baseline;font-size:15px;min-width:0}
  .wl{font:inherit;border:0;background:none;padding:0;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:2px}
  .wl:hover{color:var(--accent)}
  .tg .tgn{font:inherit;border:0;background:none;padding:0;width:auto;height:auto;border-radius:0;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:transparent}
  .tg .tgn:hover{text-decoration-color:currentColor}
  .ent.pl{font-weight:inherit}
  .now ul{margin:4px 0 0;padding-left:18px}
+ .rlist div>span:last-child,.rlist2>div>span:last-child{min-width:0}
  </style>
  <section id="v-topic" class="view" hidden>
   <div class="vh"><h2>Topics</h2><p>Pick a mechanic or stat to see every 1.0 line that touches it: sources added and lost, numbers that moved, and an automatic read of whether scaling it got better or worse.</p></div>
@@ -282,10 +288,10 @@ mark{background:var(--brass-soft);color:inherit;border-radius:3px;padding:0 1px}
  .tagbox{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
  .acw{position:relative}
  .ac{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;margin:0;padding:4px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 10px 28px rgba(0,0,0,.18);max-height:340px;overflow:auto}
- .ac li{display:flex;align-items:center;gap:8px;min-height:42px;padding:6px 10px;border-radius:6px;cursor:pointer;color:var(--fg);font-size:15px}
+ .ac li{display:flex;align-items:center;gap:8px;min-height:42px;padding:6px 10px;border-radius:6px;cursor:pointer;color:var(--fg);font-size:15px;flex-wrap:wrap;row-gap:2px}
  .ac li[aria-selected="true"],.ac li:hover{background:var(--sunk)}
- .ac li .nm2{flex:1 1 auto;font-weight:500}
- .ac li .ty{font-size:12px;color:var(--muted);white-space:nowrap}
+ .ac li .nm2{flex:1 1 140px;min-width:0;font-weight:500}
+ .ac li .ty{font-size:12px;color:var(--muted);white-space:normal;margin-left:auto;text-align:right}
  .ac li .kb{font-size:11px}
  .ac li.free .nm2{font-weight:400;color:var(--muted)}
  .ac mark{background:none;color:var(--accent);font-weight:600;padding:0}
