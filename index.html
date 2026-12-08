@@ -404,7 +404,7 @@ const GUESS={buff:"↑ Likely buff",nerf:"↓ Likely nerf",mixed:"↕ Mixed"};
 const TYPES={ascendancy:"Ascendancy",class:"Class",skill:"Skill",support:"Support gem",lineage:"Lineage support",unique:"Unique",node:"Ascendancy node",passive:"Passive",keystone:"Keystone",notable:"Notable",base:"Base or item",weapon:"Weapon type",other:"Other"};
 const WEAPONS=[["Daggers",["dagger"]],["Swords",["sword"]],["Traps",["trap"]],["One-Handed Maces",["one-handed mace","one hand mace"],"One-Handed Maces"],["Two-Handed Maces",["two-handed mace","two hand mace"],"Two-Handed Maces"],["Maces",["mace"]],["Spears",["spear"],"Spears"],["Quarterstaves",["quarterstaff","quarterstaves"],"Quarterstaves"],["Crossbows",["crossbow"],"Crossbows"],["Bows",["bow"]],["Wands",["wand"]],["Staves",["staff","staves"]],["Sceptres",["sceptre","scepter"]],["Talismans",["talisman"]],["Shields",["shield"]],["Bucklers",["buckler"]],["Foci",["focus","foci"]]];
 const WMAP=new Map(WEAPONS.map(w=>[lc(w[0]),{n:w[0],re:new RegExp("\\b(?:"+w[1].map(rx).join("|")+")(?:e?s)?\\b"),g:w[2]||""}]));
-const CLASSES={Warrior:["Titan","Warbringer","Smith of Kitava"],Ranger:["Deadeye","Pathfinder"],Huntress:["Amazon","Ritualist","Spirit Walker"],Mercenary:["Tactician","Witchhunter","Gemling Legionnaire"],Monk:["Invoker","Acolyte of Chayula","Martial Artist"],Sorceress:["Stormweaver","Chronomancer","Disciple of Varashta"],Witch:["Infernalist","Blood Mage","Lich"],Druid:["Oracle","Shaman"],Duelist:["Knight","Weaponmaster"],Shadow:["Assassin","Stalker"]};
+const CLASSES={Warrior:["Titan","Warbringer","Smith of Kitava"],Ranger:["Deadeye","Pathfinder"],Huntress:["Amazon","Ritualist","Spirit Walker"],Mercenary:["Tactician","Witchhunter","Gemling Legionnaire"],Monk:["Invoker","Acolyte of Chayula","Martial Artist"],Sorceress:["Stormweaver","Chronomancer","Disciple of Varashta"],Witch:["Infernalist","Blood Mage","Lich","Abyssal Lich"],Druid:["Oracle","Shaman"],Duelist:["Knight","Master at Arms"],Shadow:["Assassin","Infiltrator"]};
 const FIELDS=[["skills","Skills","skill"],["supports","Support gems","support"],["uniques","Uniques","unique"],["weapons","Weapon types and base items","weapon"],["passives","Passives, keystones and ascendancy nodes","node"],["keywords","Mechanics and keywords","other"]];
 
 let D=null,E=[],X=[],XI=new Map(),LAY={};
@@ -763,7 +763,7 @@ function gsPick(i){const p=GS.items[i];if(!p)return;const input=$("#gq");gsClose
 /* ---------- ascendancies ---------- */
 function ascList(){
  const changed=[...new Set(E.filter(e=>e.c==="ascendancy").map(e=>e.b))];
- const added=["Knight","Weaponmaster","Assassin","Stalker"];return {changed,added,other:ALL_ASC().filter(a=>!changed.includes(a)&&!added.includes(a))};
+ const added=[...new Set(["Knight","Master at Arms","Assassin","Infiltrator",...E.filter(e=>e.k==="new"&&e.y==="ascendancy"&&e.j).map(e=>e.j)])];return {changed,added,other:ALL_ASC().filter(a=>!changed.includes(a)&&!added.includes(a))};
 }
 function ascStatus(asc){const m={};X.forEach(x=>{if(x.as===asc&&x.st)m[lc(x.n)]=x.st});return m}
 function laySVG(asc){
@@ -846,14 +846,14 @@ function impactHTML(b){
   ${gone.length?`<div class="banner" role="note"><span aria-hidden="true">⚠</span><span><b>Check first:</b> ${gone.map(([f,t])=>`<button class="ent" data-e="${esc(t)}">${esc(t)}</button> (${KINDS[termStatus(t)].toLowerCase()})`).join(", ")}.</span></div>`:""}
   ${items.map(([f,t])=>{const L=linesFor(t);const s=termStatus(t);const ids=f==="asc"?L.subj:[...L.subj,...L.ment];
    const sl=f==="asc"?"changed":s;return `<details class="item"${f!=="asc"&&["removed","reworked"].includes(s)?" open":""}><summary><span class="kb k-${KINDS[sl]?sl:"changed"}">${f==="asc"?"Ascendancy":KINDS[s]||"Mentioned"}</span><b>${esc(t)}</b><span class="mini">${f==="asc"?"Ascendancy":FIELDS.find(x=>x[0]===f)[1].split(",")[0]} · ${ids.length} line${ids.length===1?"":"s"}</span></summary><div class="body"><div class="bacts"><button class="btn sm" data-e="${esc(t)}">Open ${esc(t)}</button><button class="btn sm" data-topic="${esc(t)}">Topic overview</button></div>${ids.slice(0,30).map(i=>lineHTML(E[i],[lc(t)])).join("")}</div></details>`}).join("")}
-  ${none.length?`<div class="card"><h3>No line mentions these<span class="c">${none.length}</span></h3><p class="mini">Not listed doesn't mean unchanged: a translation may use another name, and GGG's own notes can add lines.</p><div class="nochg">${none.map(([f,t])=>`<span class="tg s-none"><button class="tgn" data-e="${esc(t)}">${esc(t)}</button></span>`).join("")}</div></div>`:""}
+  ${none.length?`<div class="card"><h3>No line mentions these<span class="c">${none.length}</span></h3><p class="mini">Not listed doesn't mean unchanged: the notes can describe a change without naming the node.</p><div class="nochg">${none.map(([f,t])=>`<span class="tg s-none"><button class="tgn" data-e="${esc(t)}">${esc(t)}</button></span>`).join("")}</div></div>`:""}
   ${kw.length?kw.map(t=>{const L=linesFor(t);const ids=[...L.subj,...L.ment];return `<details class="item"><summary><span class="kb k-changed">Keyword</span><b>${esc(t)}</b><span class="mini">${ids.length} lines mention it</span></summary><div class="body"><div class="bacts"><button class="btn sm" data-topic="${esc(t)}">Topic overview for ${esc(t)}</button></div>${ids.slice(0,40).map(i=>lineHTML(E[i],[lc(t)])).join("")||'<p class="mini">No line mentions it.</p>'}${ids.length>40?`<p class="mini">Showing 40 of ${ids.length}. Search for it in Patch notes to see all.</p>`:""}</div></details>`}).join(""):""}`;
 }
 function addTerm(b,f,raw){const parts=raw.split(",").map(s=>s.trim()).filter(Boolean);if(!parts.length)return;b[f]=b[f]||[];parts.forEach(p=>{const x=entOf(p);const n=x?x.n:p;if(!b[f].some(t=>lc(t)===lc(n)))b[f].push(n)});queueSave()}
 function fieldFor(name){const x=entOf(name);const ty=x&&x.ty;if(ty==="skill")return"skills";if(ty==="support"||ty==="lineage")return"supports";if(ty==="unique")return"uniques";if(["node","passive","keystone","notable"].includes(ty))return"passives";if(ty==="base"||WMAP.has(lc(name)))return"weapons";if(TREEBY.has(lc(name)))return"passives";return"keywords"}
 
 /* ---------- Path of Building import ---------- */
-const DV="20261208a"; /* bump when a data file changes so browsers fetch the new copy */
+const DV="20261208b"; /* bump when a data file changes so browsers fetch the new copy */
 let TREE=null;
 async function loadTree(){if(!TREE)TREE=await fetch("data/treenames.json?v="+DV).then(r=>r.ok?r.json():{n:{}}).catch(()=>({n:{}}));return TREE}
 async function pobDoc(raw){
@@ -1010,7 +1010,7 @@ function cardHTML(name,prefer){
 const VD={gone:["Gone","Removed in 1.0. Plan a replacement."],rework:["Reworked","Works differently now. Read the new version before planning around it."],
  down:["Weaker","Its numbers went down."],mixed:["Mixed","Some of its numbers went up and some went down."],changed:["Changed","Changed, but with no clear up or down. Read the line."],
  renamed:["Renamed","Same thing under a new name."],up:["Stronger","Its numbers went up."],new:["New","New in 1.0."],
- mention:["Touched indirectly","No line is about it directly, but other lines mention it."],none:["Not in the notes","No line mentions it, so it's probably unchanged. The translation may use a different name, though."]};
+ mention:["Touched indirectly","No line is about it directly, but other lines mention it."],none:["Not in the notes","No line mentions it, so it's probably unchanged."]};
 const VORDER=["gone","rework","down","mixed","changed","renamed","up","new","mention","none"];
 function verdict(term,f){
  const x=entOf(term);const n=x?x.n:term;const t=lc(n);
@@ -1018,7 +1018,7 @@ function verdict(term,f){
  const L=linesFor(n);const mk=(v,say,extra={})=>Object.assign({n,v,label:VD[v][0],say:say||VD[v][1]},extra);
  if(isAsc||isCls){const ids=L.subj.length?L.subj:L.ment;if(!ids.length)return mk("none");
   const c={};ids.forEach(i=>c[E[i].k]=(c[E[i].k]||0)+1);
-  if(E.some(e=>e.k==="new"&&e.c==="new"&&new RegExp("\\*\\*"+rx(n)+"\\*\\*","i").test(e.t)&&/^Added/.test(e.t)))return mk("new",`New in 1.0. ${ids.length} line${ids.length===1?"":"s"} mention it.`);
+  if(E.some(e=>e.k==="new"&&e.c==="new"&&new RegExp("\\*\\*"+rx(n)+"\\*\\*","i").test(e.t)&&/^(Added|New)/.test(e.t)))return mk("new",`New in 1.0. ${ids.length} line${ids.length===1?"":"s"} mention it.`);
   const parts=[["removed","removed"],["reworked","reworked"],["new","new"],["changed","changed"]].filter(([k])=>c[k]).map(([k,l])=>`${c[k]} ${l}`);
   return mk(c.removed||c.reworked?"rework":"changed",`${ids.length} line${ids.length===1?"":"s"} about it: ${parts.join(", ")}.${isAsc?" Open it to see which nodes.":""}`)}
  const known=x||WMAP.has(t)||TREEBY.has(t);
@@ -1100,8 +1100,8 @@ function renderSources(){
   <p>${m.status==="translated"?`GGG's English 1.0 notes aren't posted yet. This page uses the notes from the Chinese (Tencent) client, which went up first, in a community English translation. Existing names use their official English. Names new in 1.0 are translations and may change.`:`This page uses GGG's official 1.0 patch notes.`}</p>
   <h3>Where the data comes from</h3>
   <ul>
-   <li><a href="${esc(m.url)}" target="_blank" rel="noopener">poe2db: Version 1.0.0</a>, the translated notes and a compilation of Jonathan Rogers' interviews.</li>
-   <li><a href="https://github.com/jackietieu/path-of-exile-2-1.0-patch-notes-en" target="_blank" rel="noopener">The English translation on GitHub</a>, the copy parsed here (${E.length} lines).</li>
+   ${m.status==="translated"?`<li><a href="${esc(m.url)}" target="_blank" rel="noopener">poe2db: Version 1.0.0</a>, the translated notes and a compilation of Jonathan Rogers' interviews.</li>
+   <li><a href="https://github.com/jackietieu/path-of-exile-2-1.0-patch-notes-en" target="_blank" rel="noopener">The English translation on GitHub</a>, the copy parsed here (${E.length} lines).</li>`:`<li><a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.label)}</a>, GGG's patch notes (posted ${esc(m.date)}), parsed into ${E.length} lines. GGG's text doesn't mark names, so links to skills, items and passives are matched against game data and may miss a few.</li>`}
    <li><a href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2" target="_blank" rel="noopener">Path of Building PoE2</a>, for the pre-1.0 ascendancy layouts and the passive names used when importing a build (trees 0.1 to 0.5).</li>
    <li><a href="https://www.youtube.com/watch?v=lOP0IFfKK9g" target="_blank" rel="noopener">ExileCon roundtable</a> and the <a href="https://claude.ai/artifact/VFW2p6mQa2YscZf9eQ7ww6" target="_blank" rel="noopener">Nebuloch change check</a> for context from before the notes.</li>
   </ul>
