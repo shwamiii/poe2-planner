@@ -40,6 +40,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#twrap{position:relative;height:72vh;min-height:360px;border:1px solid #2a2a33;border-radius:12px;overflow:hidden;background:#0b0b0f;touch-action:none}
+#tcv{width:100%;height:100%;display:block;cursor:grab}#tcv.drag{cursor:grabbing}
+.trow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 10px}.trow input{flex:1 1 260px;min-width:0}
+.tkey{display:flex;gap:6px;align-items:center;font-size:.8rem;opacity:.8;flex-wrap:wrap}.tkey i{width:10px;height:10px;border-radius:50%;border:2px solid var(--c);display:inline-block}
+.tzoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}.tzoom .btn{width:36px;height:36px;padding:0;font-size:1.1rem}
 </style>
 </head>
 <body>
@@ -90,7 +95,7 @@ main .wrap{padding-block:24px 80px}
  </div>
 </header>
 <nav class="tabs" aria-label="Views"><div class="wrap" id="tabs">
- <a href="#start">Start</a><a href="#notes">All notes</a><a href="#new">What's new</a><a href="#topic">Topics</a><a href="#compare">Compare</a><a href="#asc">Ascendancies</a><a href="#builds">Builds</a><a href="#sources">Sources</a>
+ <a href="#start">Start</a><a href="#notes">All notes</a><a href="#new">What's new</a><a href="#topic">Topics</a><a href="#compare">Compare</a><a href="#asc">Ascendancies</a><a href="#tree">Tree</a><a href="#builds">Builds</a><a href="#sources">Sources</a>
 </div></nav>
 
 <style>
@@ -305,6 +310,13 @@ mark{background:var(--brass-soft);color:inherit;border-radius:3px;padding:0 1px}
  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted);padding:6px 4px 2px}
  .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:2px solid}
  </style>
+ <section id="v-tree" class="view" hidden>
+  <div class="vh"><h2>Passive tree</h2><p id="tinfo">Loading the tree…</p></div>
+  <div class="trow"><input id="tq" type="search" placeholder="Find a passive or stat, e.g. Resonance or Spell Damage" autocomplete="off"><span class="mini" id="tcount"></span>
+   <span class="tkey"><i style="--c:#e05555"></i>removed <i style="--c:#a070e0"></i>reworked <i style="--c:#e0a030"></i>changed <i style="--c:#50c080"></i>new</span></div>
+  <div id="twrap"><canvas id="tcv" aria-label="Passive skill tree. Drag to move, scroll or pinch to zoom, tap a passive to open it."></canvas>
+   <div class="tzoom"><button class="btn" data-tz="1.5" aria-label="Zoom in">+</button><button class="btn" data-tz="0.667" aria-label="Zoom out">−</button><button class="btn" data-tz="0" aria-label="Show whole tree">⤢</button></div></div>
+ </section>
  <section id="v-asc" class="view" hidden>
   <div class="vh"><h2>Ascendancies</h2><p>Pick an ascendancy to see its tree. Changed nodes are circled: red for removed, purple for reworked, amber for changed. Tap any node for what it did before 1.0 and what changed. The number on each button is how many lines mention it.</p></div>
   <div class="alist" id="alist"></div>
@@ -853,7 +865,7 @@ function addTerm(b,f,raw){const parts=raw.split(",").map(s=>s.trim()).filter(Boo
 function fieldFor(name){const x=entOf(name);const ty=x&&x.ty;if(ty==="skill")return"skills";if(ty==="support"||ty==="lineage")return"supports";if(ty==="unique")return"uniques";if(["node","passive","keystone","notable"].includes(ty))return"passives";if(ty==="base"||WMAP.has(lc(name)))return"weapons";if(TREEBY.has(lc(name)))return"passives";return"keywords"}
 
 /* ---------- Path of Building import ---------- */
-const DV="20261208b"; /* bump when a data file changes so browsers fetch the new copy */
+const DV="20261208c"; /* bump when a data file changes so browsers fetch the new copy */
 let TREE=null;
 async function loadTree(){if(!TREE)TREE=await fetch("data/treenames.json?v="+DV).then(r=>r.ok?r.json():{n:{}}).catch(()=>({n:{}}));return TREE}
 async function pobDoc(raw){
@@ -1117,7 +1129,57 @@ function renderSources(){
 }
 
 /* ---------- router & events ---------- */
-const VIEWS=["start","notes","new","topic","compare","asc","builds","sources"];
+/* ---------- passive tree ---------- */
+let TD=null,TV=null,TQ="",THIT=new Set(),TRAF=0;
+const TCOL={removed:"#e05555",reworked:"#a070e0",changed:"#e0a030",renamed:"#e0a030",new:"#50c080"};
+const TRAD=[38,62,92,58,120];
+async function renderTree(){
+ if(!TD){try{TD=await fetch("data/tree.json?v="+DV).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})}catch(err){$("#tinfo").textContent="The tree data couldn't load.";return}
+  TD.P=new Map();TD.n.forEach(n=>{const name=TD.s[n[4]]||"";const x=entOf(name);TD.P.set(n[0],{id:n[0],x:n[1],y:n[2],k:n[3],name,stats:n[5].map(i=>TD.s[i]),st:x&&x.st&&TCOL[x.st]?x.st:"",hay:lc(name+" "+n[5].map(i=>TD.s[i]).join(" "))})});
+  TD.E=TD.e.map(e=>[TD.P.get(e[0]),TD.P.get(e[1]),e[2],e[3]]).filter(e=>e[0]&&e[1]);
+  treeEvents()}
+ const pre=TD.v&&/^0\./.test(TD.v);const ch=[...TD.P.values()].filter(n=>n.st).length;
+ $("#tinfo").innerHTML=`${pre?`<b>This is the ${esc(TD.v)} tree, from before 1.0.</b> GGG says the 1.0 tree data comes out shortly before release; it drops in here then. `:`Tree version ${esc(TD.v||"?")}. `}${ch} passives the notes name are ringed. Drag to move, scroll or pinch to zoom, tap a passive for its stats and changes.`;
+ treeSize();if(!TV)treeFit();treeDraw()}
+function treeSize(){const c=$("#tcv"),r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=Math.max(1,r.width*d);c.height=Math.max(1,r.height*d);c._d=d}
+function treeFit(){const c=$("#tcv"),[x0,y0,x1,y1]=TD.box,w=c.width/c._d,h=c.height/c._d,s=Math.min(w/(x1-x0),h/(y1-y0))*0.95;TV={s,x:w/2-s*(x0+x1)/2,y:h/2-s*(y0+y1)/2}}
+function treeDraw(){cancelAnimationFrame(TRAF);TRAF=requestAnimationFrame(treePaint)}
+function treePaint(){
+ const c=$("#tcv");if(!c||!TD||!TV)return;const g=c.getContext("2d"),d=c._d,s=TV.s;
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.setTransform(d*s,0,0,d*s,d*TV.x,d*TV.y);
+ const px=1/s;g.lineWidth=Math.max(10,1.5*px);g.strokeStyle="#3a372f";g.beginPath();
+ for(const [a,b,r,sw] of TD.E){
+  if(r){const mx=(a.x+b.x)/2,my=(a.y+b.y)/2,dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy),h=Math.sqrt(Math.max(0,r*r-L*L/4)),k=sw?1:-1;
+   const cx=mx-k*dy/L*h,cy=my+k*dx/L*h;g.moveTo(a.x,a.y);g.arc(cx,cy,r,Math.atan2(a.y-cy,a.x-cx),Math.atan2(b.y-cy,b.x-cx),!sw)}
+  else{g.moveTo(a.x,a.y);g.lineTo(b.x,b.y)}}
+ g.stroke();
+ const col=["#6d665a","#c9a865","#e8c87a","#6f9fd6","#9a9a9a"];
+ for(const n of TD.P.values()){const r=Math.max(TRAD[n.k],(n.k?3:2)*px);g.fillStyle=col[n.k]||"#777";g.beginPath();g.arc(n.x,n.y,r,0,7);g.fill();
+  if(n.st){g.strokeStyle=TCOL[n.st];g.lineWidth=Math.max(14,2.5*px);g.beginPath();g.arc(n.x,n.y,r+Math.max(22,4*px),0,7);g.stroke()}
+  if(THIT.has(n.id)){g.strokeStyle="#ffffff";g.lineWidth=Math.max(16,3*px);g.beginPath();g.arc(n.x,n.y,r+Math.max(40,8*px),0,7);g.stroke()}}
+ const lab=n=>(n.k===2&&s>0.035)||(n.k===1&&s>0.09)||(THIT.has(n.id)&&s>0.05)||(n.k===0&&s>0.3);
+ g.font=`${12*px}px system-ui,sans-serif`;g.textAlign="center";g.lineWidth=3*px;g.strokeStyle="#0b0b0f";
+ for(const n of TD.P.values())if(n.name&&lab(n)){const y=n.y+TRAD[n.k]+16*px;g.fillStyle=n.k===2?"#f2dca0":n.k===1?"#e6d3a8":"#b8b0a0";g.strokeText(n.name,n.x,y);g.fillText(n.name,n.x,y)}}
+function treeAt(cx,cy){const w=(cx-TV.x)/TV.s,h=(cy-TV.y)/TV.s;let best=null,bd=Infinity;
+ for(const n of TD.P.values()){const dd=Math.hypot(n.x-w,n.y-h),lim=Math.max(TRAD[n.k]*1.4,14/TV.s);if(dd<lim&&dd<bd){bd=dd;best=n}}return best}
+function treeZoom(f,cx,cy){const s2=Math.min(2,Math.max(0.004,TV.s*f));f=s2/TV.s;TV.x=cx-(cx-TV.x)*f;TV.y=cy-(cy-TV.y)*f;TV.s=s2;treeDraw()}
+function treeOpen(n){if(!n||!n.name)return;if(entOf(n.name)||TREEBY.has(lc(n.name)))showD({e:n.name});
+ else openDrawer(`<div class="dh"><div><h2>${esc(n.name)}</h2></div><button class="ib" id="dclose" aria-label="Close">✕</button></div><p class="mini">Before 1.0 · passive</p><ul>${n.stats.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`)}
+function treeEvents(){
+ const c=$("#tcv"),P=new Map();let moved=0,pinch=0;
+ c.addEventListener("pointerdown",ev=>{c.setPointerCapture(ev.pointerId);P.set(ev.pointerId,{x:ev.offsetX,y:ev.offsetY});moved=0;c.classList.add("drag");if(P.size===2){const [a,b]=[...P.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y)}});
+ c.addEventListener("pointermove",ev=>{const o=P.get(ev.pointerId);if(!o)return;const nx=ev.offsetX,ny=ev.offsetY;
+  if(P.size===1){TV.x+=nx-o.x;TV.y+=ny-o.y;moved+=Math.abs(nx-o.x)+Math.abs(ny-o.y);treeDraw()}
+  P.set(ev.pointerId,{x:nx,y:ny});
+  if(P.size===2){const [a,b]=[...P.values()],dd=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)treeZoom(dd/pinch,(a.x+b.x)/2,(a.y+b.y)/2);pinch=dd;moved+=10}});
+ const up=ev=>{const had=P.has(ev.pointerId);P.delete(ev.pointerId);if(P.size<2)pinch=0;if(!P.size)c.classList.remove("drag");if(had&&ev.type==="pointerup"&&moved<6&&!P.size)treeOpen(treeAt(ev.offsetX,ev.offsetY))};
+ c.addEventListener("pointerup",up);c.addEventListener("pointercancel",up);
+ c.addEventListener("wheel",ev=>{ev.preventDefault();treeZoom(Math.exp(-ev.deltaY*0.0015),ev.offsetX,ev.offsetY)},{passive:false});
+ document.querySelectorAll("[data-tz]").forEach(b=>b.addEventListener("click",()=>{const f=+b.dataset.tz;if(!f){treeFit();treeDraw()}else{const r=c.getBoundingClientRect();treeZoom(f,r.width/2,r.height/2)}}));
+ let tT=0;$("#tq").addEventListener("input",ev=>{clearTimeout(tT);tT=setTimeout(()=>{const q=lc(ev.target.value.trim());THIT=new Set(q.length>1?[...TD.P.values()].filter(n=>n.hay.includes(q)).map(n=>n.id):[]);$("#tcount").textContent=q.length>1?`${THIT.size} match${THIT.size===1?"":"es"}`:"";treeDraw()},150)});
+ $("#tq").addEventListener("keydown",ev=>{if(ev.key!=="Enter"||!THIT.size)return;const ns=[...THIT].map(i=>TD.P.get(i)),best=ns.find(n=>n.k)||ns[0],r=c.getBoundingClientRect();TV.s=Math.max(TV.s,0.12);TV.x=r.width/2-best.x*TV.s;TV.y=r.height/2-best.y*TV.s;treeDraw()});
+ window.addEventListener("resize",()=>{if(S.view==="tree"){treeSize();treeDraw()}})}
+const VIEWS=["start","notes","new","topic","compare","asc","tree","builds","sources"];
 function render(){
  const h=location.hash.slice(1),hv=h.split("/")[0];
  if(hv==="topic"){const t=decodeURIComponent(h.slice(6));if(lc(t)!==lc(S.topic)){S.topic=t;S.tx=new Set()}}
@@ -1126,7 +1188,7 @@ function render(){
  $$("#tabs a").forEach(a=>a.setAttribute("aria-current",a.getAttribute("href")==="#"+v?"page":"false"));
  const ta=$('#tabs a[href^="#topic"]');if(ta)ta.setAttribute("href",S.topic?"#topic/"+encodeURIComponent(S.topic):"#topic"),ta.setAttribute("aria-current",v==="topic"?"page":"false");
  const bt=$('#tabs a[href="#builds"]');bt.innerHTML="Builds"+(ST.builds.length?`<span class="n">${ST.builds.length}</span>`:"");
- ({start:renderStart,notes:renderNotes,new:renderNew,topic:renderTopic,compare:renderCompare,asc:renderAsc,builds:renderBuilds,sources:renderSources})[v]();
+ ({start:renderStart,notes:renderNotes,new:renderNew,topic:renderTopic,compare:renderCompare,asc:renderAsc,tree:renderTree,builds:renderBuilds,sources:renderSources})[v]();
 }
 let qT=0;
 $("#q").addEventListener("input",ev=>{clearTimeout(qT);qT=setTimeout(()=>{S.q=ev.target.value;S.limit=200;renderNotes()},140)});
