@@ -45,6 +45,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .trow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 10px}.trow input{flex:1 1 260px;min-width:0}
 .tkey{display:flex;gap:6px;align-items:center;font-size:.8rem;opacity:.8;flex-wrap:wrap}.tkey i{width:10px;height:10px;border-radius:50%;border:2px solid var(--c);display:inline-block}
 .tzoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}.tzoom .btn{width:36px;height:36px;padding:0;font-size:1.1rem}
+.pidbox{margin:4px 0 8px;max-width:100%;overflow:hidden}.pidbox .poe2-item{display:block;white-space:normal;max-width:100%}.pidbox .item-header{padding:0 1.2rem}
 </style>
 </head>
 <body>
@@ -312,7 +313,7 @@ mark{background:var(--brass-soft);color:inherit;border-radius:3px;padding:0 1px}
  </style>
  <section id="v-tree" class="view" hidden>
   <div class="vh"><h2>Passive tree</h2><p id="tinfo">Loading the tree…</p></div>
-  <div class="trow"><input id="tq" type="search" placeholder="Find a passive or stat, e.g. Resonance or Spell Damage" autocomplete="off"><span class="mini" id="tcount"></span>
+  <div class="trow"><input id="tq" type="search" placeholder="Find a passive or stat, e.g. Resonance or Spell Damage" autocomplete="off"><span class="mini" id="tcount"></span><label class="mini">Show build <select id="tbuild"><option value="">None</option></select></label>
    <span class="tkey"><i style="--c:#e05555"></i>removed <i style="--c:#a070e0"></i>reworked <i style="--c:#e0a030"></i>changed <i style="--c:#50c080"></i>new</span></div>
   <div id="twrap"><canvas id="tcv" aria-label="Passive skill tree. Drag to move, scroll or pinch to zoom, tap a passive to open it."></canvas>
    <div class="tzoom"><button class="btn" data-tz="1.5" aria-label="Zoom in">+</button><button class="btn" data-tz="0.667" aria-label="Zoom out">−</button><button class="btn" data-tz="0" aria-label="Show whole tree">⤢</button></div></div>
@@ -814,8 +815,9 @@ function renderAsc(){
  const asc=S.asc;const L=linesFor(asc);
  const lay=laySVG(asc);
  const newNodes=[...new Set(L.subj.flatMap(i=>[...E[i].t.matchAll(/Ascendancy Passive:?\s*\*\*([^*]+)\*\*/g)].map(m=>m[1])))];
- const side=`${newNodes.length?`<div class="card"><h3>New 1.0 nodes<span class="c">${newNodes.length}</span></h3><div class="names">${newNodes.map(nameBtn).join("")}</div></div>`:""}
-  ${L.subj.map(i=>lineHTML(E[i],[],true)).join("")||`<div class="empty">${A.added.includes(asc)?"A brand-new 1.0 ascendancy. The notes only announce it, and its tree isn't in any public game data yet, so there's no screen to draw. It will fill in once Path of Building adds the 1.0 tree.":"The notes list no changes for this ascendancy, so its nodes are probably the same as before. Tap a node to see what it does."}</div>`}
+ const REVEAL={Infiltrator:["https://www.pathofexile.com/forum/view-thread/4022027","GGG's Infiltrator reveal"],Knight:["https://www.pathofexile.com/forum/view-thread/3999858","GGG's Duelist deep dive"],"Master at Arms":["https://www.pathofexile.com/forum/view-thread/3999858","GGG's Duelist deep dive"]};
+ const side=`${A.added.includes(asc)?`<div class="card"><h3>New in 1.0</h3><p>The patch notes only announce this ascendancy. Its passives aren't in any public data yet: GGG's tree export and Path of Building are still on 0.5.5. The tree screen appears here once GGG publishes the 1.0 tree.${REVEAL[asc]?` Until then, see <a href="${REVEAL[asc][0]}" target="_blank" rel="noopener">${REVEAL[asc][1]}</a>.`:""}</p></div>`:""}${newNodes.length?`<div class="card"><h3>New 1.0 nodes<span class="c">${newNodes.length}</span></h3><div class="names">${newNodes.map(nameBtn).join("")}</div></div>`:""}
+  ${L.subj.map(i=>lineHTML(E[i],[],true)).join("")||(A.added.includes(asc)?"":`<div class="empty">The notes list no changes for this ascendancy, so its nodes are probably the same as before. Tap a node to see what it does.</div>`)}
   ${L.ment.length?`<details class="item"><summary><b>${L.ment.length}</b>&nbsp;other lines mention ${esc(asc)}</summary><div class="body">${L.ment.map(i=>lineHTML(E[i])).join("")}</div></details>`:""}`;
  $("#apanel").innerHTML=`<div class="apanel${lay&&L.subj.length?" haslay":""}">${lay?`<div class="grp">${lay}${ascNodeList(asc)}</div>`:""}<div class="grp">${side}</div></div>`;
 }
@@ -865,7 +867,7 @@ function addTerm(b,f,raw){const parts=raw.split(",").map(s=>s.trim()).filter(Boo
 function fieldFor(name){const x=entOf(name);const ty=x&&x.ty;if(ty==="skill")return"skills";if(ty==="support"||ty==="lineage")return"supports";if(ty==="unique")return"uniques";if(["node","passive","keystone","notable"].includes(ty))return"passives";if(ty==="base"||WMAP.has(lc(name)))return"weapons";if(TREEBY.has(lc(name)))return"passives";return"keywords"}
 
 /* ---------- Path of Building import ---------- */
-const DV="20261208d"; /* bump when a data file changes so browsers fetch the new copy */
+const DV="20261208e"; /* bump when a data file changes so browsers fetch the new copy */
 let TREE=null;
 async function loadTree(){if(!TREE)TREE=await fetch("data/treenames.json?v="+DV).then(r=>r.ok?r.json():{n:{}}).catch(()=>({n:{}}));return TREE}
 async function pobDoc(raw){
@@ -899,7 +901,7 @@ function pobRead(doc,tree){
   [sp,...[...sp.children].filter(c=>/^WeaponSet\d/.test(c.nodeName))].forEach(el=>at(el,"nodes").split(",").forEach(i=>{i=i.trim();if(/^\d+$/.test(i))ids.add(i)}))}
  const TN=(tree&&tree.n)||{};
  ids.forEach(i=>{const n=TN[i];if(n)push("passives",n[0]);else out.small++});
- out.named=out.passives.length;
+ out.named=out.passives.length;out.ids=[...ids];
  /* skills: enabled groups and gems in the active skill set */
  const SK=doc.querySelector("Skills");const sets=kids(SK,"SkillSet");
  const set=sets.find(x=>at(x,"id")===at(SK,"activeSkillSet"))||sets[0]||SK;
@@ -940,7 +942,7 @@ async function pobImport(){
   const [doc,tree]=await Promise.all([pobDoc($("#pobin").value),loadTree()]);
   const r=pobRead(doc,tree);
   const name=(r.title&&!/^default$/i.test(r.title)?r.title:"")||[r.asc||r.cls||"Imported","build"].join(" ");
-  const b=newBuild();b.name=name;b.cls=CLASSES[r.cls]?r.cls:"";b.asc=r.asc;
+  const b=newBuild();b.name=name;b.cls=CLASSES[r.cls]?r.cls:"";b.asc=r.asc;if(r.ids.length)b.tree=r.ids;
   ["skills","supports","uniques","weapons","passives"].forEach(f=>r[f].length&&addTerm(b,f,r[f].join(",")));
   const treeOk=Object.keys((tree&&tree.n)||{}).length>0;
   b.notes=`Imported from Path of Building on ${new Date().toISOString().slice(0,10)}${r.treeVer?` (tree ${r.treeVer.replace("_",".")})`:""}. `+
@@ -996,15 +998,28 @@ function baseStats(b){if(!b)return[];const st=Object.fromEntries(b[2]);const out
  return out}
 const reqTxt=r=>{if(!r)return"";const p=[];if(r.level)p.push("Level "+r.level);["str","dex","int","Str","Dex","Int"].forEach(k=>{if(r[k])p.push(r[k]+" "+k[0].toUpperCase()+k.slice(1,3).toLowerCase())});return p.length?"Requires "+p.join(", "):""};
 const SLOTN={weapon:"Weapon","caster":"Caster weapon",armour:"Armour","body armour":"Body armour",helmet:"Helmet",gloves:"Gloves",boots:"Boots",shield:"Shield",focus:"Focus","bow":"Bow",sceptre:"Sceptre",wand:"Wand",staff:"Staff",jewellery:"Jewellery",ring:"Ring",amulet:"Amulet",belt:"Belt"};
+/* in-game style item cards: poe-item-display (React), loaded from a CDN the first time a card shows; the plain card stays if it can't load */
+const PIDT=new Map();let PIDN=0,PID=null;
+function pidText(n,d,b,st){const L=[`Item Class: ${b?b[0]:"Item"}`,"Rarity: Unique",n,d[0],"--------"];
+ if(st.length){st.forEach(([l,v])=>L.push(`${l}: ${String(v).replace("–","-")}`));L.push("--------")}
+ const r=b&&b[4];if(r&&(r.level||r.str||r.dex||r.int||r.Str||r.Dex||r.Int)){L.push("Requirements:");if(r.level)L.push("Level: "+r.level);[["Str","str"],["Dex","dex"],["Int","int"]].forEach(([K,k])=>{if(r[k]||r[K])L.push(`${K}: ${r[k]||r[K]}`)});L.push("--------")}
+ if(d[1].length){d[1].forEach(l=>L.push(l+" (implicit)"));L.push("--------")}
+ d[2].forEach(l=>L.push(l));return L.join("\n")+"\n--------\n"}
+function pidLoad(){if(!PID){const l=document.createElement("link");l.rel="stylesheet";l.href="https://cdn.jsdelivr.net/npm/poe-item-display@0.0.6/dist/index.css";document.head.appendChild(l);
+ PID=Promise.all([import("https://esm.sh/react@18.3.1"),import("https://esm.sh/react-dom@18.3.1/client"),import("https://esm.sh/poe-item-display@0.0.6/react?deps=react@18.3.1,react-dom@18.3.1")])}return PID}
+function pidMount(root){root.querySelectorAll("[data-pid]:not([data-pm])").forEach(el=>{el.dataset.pm="1";const txt=PIDT.get(el.dataset.pid);if(!txt)return;
+ pidLoad().then(([R,D,M])=>{const box=document.createElement("div");box.className="pidbox";D.createRoot(box).render(R.createElement(M.PoE2Item,{item:txt}));
+  setTimeout(()=>{if(!box.querySelector(".poe2-item")||!el.isConnected)return;const foot=[...el.querySelectorAll(".icf")];el.replaceChildren(box,...foot)},120)}).catch(()=>{})})}
+new MutationObserver(()=>{if(document.querySelector("[data-pid]:not([data-pm])"))pidMount(document)}).observe(document.body,{childList:true,subtree:true});
 function cardHTML(name,prefer){
  if(!CARDS)return `<p class="mini" id="cardwait">Loading item data…</p>`;
  const c=cardKey(name,prefer);if(!c)return"";const [k,n]=c;const d=CARDS[k][n];const foot=`<p class="icf">Before 1.0 · game data from Path of Building</p>`;
  const lines=a=>a.map(l=>`<div>${esc(l)}</div>`).join("");
- if(k==="u"){const b=CARDS.b[d[0]];const st=baseStats(b);
-  return `<div class="icard ic-u"><div class="ich"><b>${esc(n)}</b><span>${esc(d[0])}</span></div>
+ if(k==="u"){const b=CARDS.b[d[0]];const st=baseStats(b);const pk="p"+(PIDN++);PIDT.set(pk,pidText(n,d,b,st));
+  return `<div data-pid="${pk}"><div class="icard ic-u"><div class="ich"><b>${esc(n)}</b><span>${esc(d[0])}</span></div>
    ${st.length||b?`<div class="ics">${st.map(([l,v])=>`<div><span>${esc(l)}:</span> ${esc(v)}</div>`).join("")}${b&&reqTxt(b[4])?`<div class="icr">${esc(reqTxt(b[4]))}</div>`:""}</div>`:""}
    ${d[1].length?`<div class="icm ici">${lines(d[1])}</div>`:""}${d[2].length?`<div class="icm">${lines(d[2])}</div>`:""}
-   ${d[3]||d[4]?`<p class="icf">${[d[3]&&"League: "+d[3],d[4]&&"Source: "+d[4]].filter(Boolean).map(esc).join(" · ")}</p>`:""}${foot}</div>`}
+   ${d[3]||d[4]?`<p class="icf">${[d[3]&&"League: "+d[3],d[4]&&"Source: "+d[4]].filter(Boolean).map(esc).join(" · ")}</p>`:""}${foot}</div></div>`}
  if(k==="g"){const sup=d[0]==="Support";
   return `<div class="icard ic-g"><div class="ich"><b>${esc(n)}</b><span>${sup?"Support gem":esc(d[0]||"Skill")+" skill gem"}${d[5]?" · Tier "+d[5]:""}</span></div>
    ${d[1]?`<div class="ics"><div>${esc(d[1])}</div></div>`:""}
@@ -1130,7 +1145,7 @@ function renderSources(){
 
 /* ---------- router & events ---------- */
 /* ---------- passive tree ---------- */
-let TD=null,TV=null,TQ="",THIT=new Set(),TRAF=0;
+let TD=null,TV=null,TQ="",THIT=new Set(),TRAF=0,TB=new Set();
 const TCOL={removed:"#e05555",reworked:"#a070e0",changed:"#e0a030",renamed:"#e0a030",new:"#50c080"};
 const TRAD=[38,62,92,58,120];
 async function renderTree(){
@@ -1140,9 +1155,12 @@ async function renderTree(){
   treeEvents()}
  const pre=TD.v&&/^0\./.test(TD.v);const ch=[...TD.P.values()].filter(n=>n.st).length;
  $("#tinfo").innerHTML=`${pre?`<b>This is the ${esc(TD.v)} tree, from before 1.0.</b> GGG says the 1.0 tree data comes out shortly before release; it drops in here then. `:`Tree version ${esc(TD.v||"?")}. `}${ch} passives the notes name are ringed. Drag to move, scroll or pinch to zoom, tap a passive for its stats and changes.`;
+ const sel=$("#tbuild"),cur=sel.value;sel.innerHTML=`<option value="">None</option>`+ST.builds.map(b=>`<option value="${esc(b.id)}"${b.tree?"":" disabled"}>${esc(b.name)}${b.tree?"":" (re-import to show)"}</option>`).join("");sel.value=ST.builds.some(b=>b.id===cur&&b.tree)?cur:"";treeBuild();
  treeSize();if(!TV)treeFit();treeDraw()}
+function treeBuild(){const b=ST.builds.find(b=>b.id===$("#tbuild").value);TB=new Set(b&&b.tree||[]);const n=[...TB].filter(i=>TD.P.has(i)).length;
+ if(b)$("#tcount").textContent=`${n} of ${TB.size} passives found on this tree${n<TB.size?" (the rest are from another tree version)":""}`;else if(!THIT.size)$("#tcount").textContent="";treeDraw()}
 function treeSize(){const c=$("#tcv"),r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=Math.max(1,r.width*d);c.height=Math.max(1,r.height*d);c._d=d}
-function treeFit(){const c=$("#tcv"),[x0,y0,x1,y1]=TD.box,w=c.width/c._d,h=c.height/c._d,s=Math.min(w/(x1-x0),h/(y1-y0))*0.95;TV={s,x:w/2-s*(x0+x1)/2,y:h/2-s*(y0+y1)/2}}
+function treeFit(){const c=$("#tcv"),[x0,y0,x1,y1]=TD.box,w=c.width/c._d,h=c.height/c._d,s=Math.min(w/(x1-x0),h/(y1-y0))*1.15;TV={s,x:w/2-s*(x0+x1)/2,y:h/2-s*(y0+y1)/2}}
 function treeDraw(){cancelAnimationFrame(TRAF);TRAF=requestAnimationFrame(treePaint)}
 function treePaint(){
  const c=$("#tcv");if(!c||!TD||!TV)return;const g=c.getContext("2d"),d=c._d,s=TV.s;
@@ -1153,10 +1171,15 @@ function treePaint(){
    const cx=mx-k*dy/L*h,cy=my+k*dx/L*h;g.moveTo(a.x,a.y);g.arc(cx,cy,r,Math.atan2(a.y-cy,a.x-cx),Math.atan2(b.y-cy,b.x-cx),!sw)}
   else{g.moveTo(a.x,a.y);g.lineTo(b.x,b.y)}}
  g.stroke();
+ if(TB.size){g.lineWidth=Math.max(18,3*px);g.strokeStyle="#e8c060";g.beginPath();
+  for(const [a,b,r,sw] of TD.E){if(!TB.has(a.id)||!TB.has(b.id))continue;
+   if(r){const mx=(a.x+b.x)/2,my=(a.y+b.y)/2,dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy),h=Math.sqrt(Math.max(0,r*r-L*L/4)),k=sw?1:-1;const cx=mx-k*dy/L*h,cy=my+k*dx/L*h;g.moveTo(a.x,a.y);g.arc(cx,cy,r,Math.atan2(a.y-cy,a.x-cx),Math.atan2(b.y-cy,b.x-cx),!sw)}
+   else{g.moveTo(a.x,a.y);g.lineTo(b.x,b.y)}}g.stroke()}
  const col=["#6d665a","#c9a865","#e8c87a","#6f9fd6","#9a9a9a"];
- for(const n of TD.P.values()){const r=Math.max(TRAD[n.k],(n.k?3:2)*px);g.fillStyle=col[n.k]||"#777";g.beginPath();g.arc(n.x,n.y,r,0,7);g.fill();
+ for(const n of TD.P.values()){const r=Math.max(TRAD[n.k],(n.k?3:2)*px);const on=TB.has(n.id);g.globalAlpha=TB.size&&!on?0.55:1;g.fillStyle=on?"#ffe08a":col[n.k]||"#777";g.beginPath();g.arc(n.x,n.y,r,0,7);g.fill();
   if(n.st){g.strokeStyle=TCOL[n.st];g.lineWidth=Math.max(14,2.5*px);g.beginPath();g.arc(n.x,n.y,r+Math.max(22,4*px),0,7);g.stroke()}
   if(THIT.has(n.id)){g.strokeStyle="#ffffff";g.lineWidth=Math.max(16,3*px);g.beginPath();g.arc(n.x,n.y,r+Math.max(40,8*px),0,7);g.stroke()}}
+ g.globalAlpha=1;
  const lab=n=>(n.k===2&&s>0.035)||(n.k===1&&s>0.09)||(THIT.has(n.id)&&s>0.05)||(n.k===0&&s>0.3);
  g.font=`${12*px}px system-ui,sans-serif`;g.textAlign="center";g.lineWidth=3*px;g.strokeStyle="#0b0b0f";
  for(const n of TD.P.values())if(n.name&&lab(n)){const y=n.y+TRAD[n.k]+16*px;g.fillStyle=n.k===2?"#f2dca0":n.k===1?"#e6d3a8":"#b8b0a0";g.strokeText(n.name,n.x,y);g.fillText(n.name,n.x,y)}}
@@ -1178,6 +1201,7 @@ function treeEvents(){
  document.querySelectorAll("[data-tz]").forEach(b=>b.addEventListener("click",()=>{const f=+b.dataset.tz;if(!f){treeFit();treeDraw()}else{const r=c.getBoundingClientRect();treeZoom(f,r.width/2,r.height/2)}}));
  let tT=0;$("#tq").addEventListener("input",ev=>{clearTimeout(tT);tT=setTimeout(()=>{const q=lc(ev.target.value.trim());THIT=new Set(q.length>1?[...TD.P.values()].filter(n=>n.hay.includes(q)).map(n=>n.id):[]);$("#tcount").textContent=q.length>1?`${THIT.size} match${THIT.size===1?"":"es"}`:"";treeDraw()},150)});
  $("#tq").addEventListener("keydown",ev=>{if(ev.key!=="Enter"||!THIT.size)return;const ns=[...THIT].map(i=>TD.P.get(i)),best=ns.find(n=>n.k)||ns[0],r=c.getBoundingClientRect();TV.s=Math.max(TV.s,0.12);TV.x=r.width/2-best.x*TV.s;TV.y=r.height/2-best.y*TV.s;treeDraw()});
+ $("#tbuild").addEventListener("change",treeBuild);
  window.addEventListener("resize",()=>{if(S.view==="tree"){treeSize();treeDraw()}})}
 const VIEWS=["start","notes","new","topic","compare","asc","tree","builds","sources"];
 function render(){
