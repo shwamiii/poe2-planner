@@ -46,6 +46,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tkey{display:flex;gap:6px;align-items:center;font-size:.8rem;opacity:.8;flex-wrap:wrap}.tkey i{width:10px;height:10px;border-radius:50%;border:2px solid var(--c);display:inline-block}
 .tzoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}.tzoom .btn{width:36px;height:36px;padding:0;font-size:1.1rem}
 .pidbox{margin:4px 0 8px;max-width:100%;overflow:hidden}.pidbox .poe2-item{display:block;white-space:normal;max-width:100%}.pidbox .item-header{padding:0 1.2rem}
+.icl{margin:2px 0 4px;font-size:.85rem}.icold{margin:6px 0 10px}.icold summary{cursor:pointer;font-size:.85rem;opacity:.85}
+#ttip{position:absolute;z-index:3;max-width:min(320px,80%);background:#121218f2;border:1px solid #4a4536;border-radius:10px;padding:10px 12px;font-size:.85rem;line-height:1.35;box-shadow:0 6px 24px #000a;pointer-events:none}
+#ttip.pin{pointer-events:auto}#ttip h4{margin:0 0 2px;font-size:1rem;color:#f0dca0}#ttip .tk{font-size:.75rem;opacity:.7;margin-bottom:6px}#ttip ul{margin:0;padding-left:16px}#ttip .tn{margin-top:8px;padding-top:6px;border-top:1px solid #333}#ttip .btn{margin-top:8px}
 </style>
 </head>
 <body>
@@ -315,8 +318,8 @@ mark{background:var(--brass-soft);color:inherit;border-radius:3px;padding:0 1px}
   <div class="vh"><h2>Passive tree</h2><p id="tinfo">Loading the tree…</p></div>
   <div class="trow"><input id="tq" type="search" placeholder="Find a passive or stat, e.g. Resonance or Spell Damage" autocomplete="off"><span class="mini" id="tcount"></span><label class="mini">Show build <select id="tbuild"><option value="">None</option></select></label>
    <span class="tkey"><i style="--c:#e05555"></i>removed <i style="--c:#a070e0"></i>reworked <i style="--c:#e0a030"></i>changed <i style="--c:#50c080"></i>new</span></div>
-  <div id="twrap"><canvas id="tcv" aria-label="Passive skill tree. Drag to move, scroll or pinch to zoom, tap a passive to open it."></canvas>
-   <div class="tzoom"><button class="btn" data-tz="1.5" aria-label="Zoom in">+</button><button class="btn" data-tz="0.667" aria-label="Zoom out">−</button><button class="btn" data-tz="0" aria-label="Show whole tree">⤢</button></div></div>
+  <div id="twrap"><canvas id="tcv" aria-label="Passive skill tree. Drag to move, scroll or pinch to zoom, hover or tap a passive for its stats."></canvas>
+   <div id="ttip" hidden></div><div class="tzoom"><button class="btn" data-tz="1.5" aria-label="Zoom in">+</button><button class="btn" data-tz="0.667" aria-label="Zoom out">−</button><button class="btn" data-tz="0" aria-label="Show whole tree">⤢</button></div></div>
  </section>
  <section id="v-asc" class="view" hidden>
   <div class="vh"><h2>Ascendancies</h2><p>Pick an ascendancy to see its tree. Changed nodes are circled: red for removed, purple for reworked, amber for changed. Tap any node for what it did before 1.0 and what changed. The number on each button is how many lines mention it.</p></div>
@@ -867,7 +870,7 @@ function addTerm(b,f,raw){const parts=raw.split(",").map(s=>s.trim()).filter(Boo
 function fieldFor(name){const x=entOf(name);const ty=x&&x.ty;if(ty==="skill")return"skills";if(ty==="support"||ty==="lineage")return"supports";if(ty==="unique")return"uniques";if(["node","passive","keystone","notable"].includes(ty))return"passives";if(ty==="base"||WMAP.has(lc(name)))return"weapons";if(TREEBY.has(lc(name)))return"passives";return"keywords"}
 
 /* ---------- Path of Building import ---------- */
-const DV="20261208e"; /* bump when a data file changes so browsers fetch the new copy */
+const DV="20261208g"; /* bump when a data file changes so browsers fetch the new copy */
 let TREE=null;
 async function loadTree(){if(!TREE)TREE=await fetch("data/treenames.json?v="+DV).then(r=>r.ok?r.json():{n:{}}).catch(()=>({n:{}}));return TREE}
 async function pobDoc(raw){
@@ -1000,6 +1003,31 @@ const reqTxt=r=>{if(!r)return"";const p=[];if(r.level)p.push("Level "+r.level);[
 const SLOTN={weapon:"Weapon","caster":"Caster weapon",armour:"Armour","body armour":"Body armour",helmet:"Helmet",gloves:"Gloves",boots:"Boots",shield:"Shield",focus:"Focus","bow":"Bow",sceptre:"Sceptre",wand:"Wand",staff:"Staff",jewellery:"Jewellery",ring:"Ring",amulet:"Amulet",belt:"Belt"};
 /* in-game style item cards: poe-item-display (React), loaded from a CDN the first time a card shows; the plain card stays if it can't load */
 const PIDT=new Map();let PIDN=0,PID=null;
+/* rebuild a unique's 1.0 version from its patch lines: "(previously X)" values, "No longer has", "Now grants", new base, rename */
+function patchUnique(n,d){
+ const L=linesFor(n).subj.map(i=>E[i]).filter(e=>e.j===n||e.c==="uniques");if(!L.length)return null;
+ const norm=t=>lc(t).replace(/[()+]/g,"").replace(/\d+(?:\.\d+)?/g,"#").replace(/[^a-z#% ]/g," ").replace(/\s+/g," ").trim();
+ const plain=t=>t.replace(/\((\d[\d.]*[-–]\d[\d.]*)\)/g,"$1").replace(/–/g,"-");
+ const wrap=t=>t.replace(/(^|[^\d(])(\d[\d.]*-\d[\d.]*)(?!\d)/g,"$1($2)");
+ let name=n,base=d[0],imps=[...d[1]],mods=[...d[2]],hits=0;const added=[];
+ const sents=L.flatMap(e=>[e.t,...(e.x||[])]).map(strip).flatMap(t=>t.split(/(?<=\.)\s+(?=[A-Z])/));
+ for(const t of sents){
+  let m;
+  if((m=t.match(/renamed to ([^.,]+)/i))){name=m[1].replace(/^"|"$/g,"").trim();hits++}
+  if((m=t.match(/now found on the (.+?) base item type/i))){base=m[1].trim();hits++}
+  const rem=t.match(/\bno longer (?:has|grants?|provides?)\s+(.+?)(?:\.|$)/i);
+  if(rem)rem[1].split(/,\s*(?:or\s+|and\s+)?|\s+or\s+/).forEach(f=>{const nf=norm(f);if(nf.length<6)return;
+   for(const arr of [mods,imps]){const i=arr.findIndex(x=>{const nx=norm(x);return nx.includes(nf)||nf.includes(nx)});if(i>=0){arr.splice(i,1);hits++;break}}});
+  const rx=/([+\-]?\(?\d[\d.]*(?:\s*[-–]\s*\d[\d.]*)?\)?%?)\s+([^()]*?)\s*\((?:both )?previously ([+\-]?\(?\d[\d.]*(?:\s*[-–]\s*\d[\d.]*)?\)?%?)[^)]*\)/g;
+  for(const v of t.matchAll(rx)){const nv=plain(v[1]).replace(/[()\s]/g,""),ov=plain(v[3]).replace(/[()\s%+]/g,""),key=norm(v[2]).split(" ").filter(w=>w.length>2&&w!=="increased").slice(0,3);
+   for(const arr of [mods,imps]){const i=arr.findIndex(x=>{const px=plain(x);const nx=norm(x);return px.includes(ov)&&key.every(w=>nx.includes(w))});
+    if(i>=0){const px=plain(arr[i]);const nn=nv.replace(/[%+]/g,"").replace(/^-/,"");let r=px.replace(ov,nn);if(/^[+\-]/.test(nv))r=r.replace(new RegExp("[+\\-]?"+nn.replace(/[.\-]/g,"\\$&")),nv.replace(/%$/,""));arr[i]=wrap(r);hits++;break}}}
+  if(!/previously|no longer/i.test(t)){const ad=t.match(/\b(?:now|also)\s+(?:also\s+)?(?:grants?|has|have|provides?)\s+(.+?)\.?$/i);
+   let stop=false;if(ad)ad[1].split(/,\s*(?:and\s+)?|\s+and\s+(?=[A-Z+\-\d(])/).forEach(f=>{f=f.trim();if(stop||!f||/^[a-z]/.test(f)&&!/^the /.test(f)||f.length>140)return;
+    const sk=f.match(/^the (.+?) Skill\b/i);if(sk){f="Grants Skill: "+sk[1];stop=true}else if(/^the /i.test(f))return;f=wrap(f);
+    const nf=norm(f);if(mods.some(x=>norm(x)===nf)||added.some(x=>norm(x)===nf))return;added.push(f.charAt(0).toUpperCase()+f.slice(1));hits++})}
+ }
+ return hits?{name,base,imps,mods:[...mods,...added]}:null}
 function pidText(n,d,b,st){const L=[`Item Class: ${b?b[0]:"Item"}`,"Rarity: Unique",n,d[0],"--------"];
  if(st.length){st.forEach(([l,v])=>L.push(`${l}: ${String(v).replace("–","-")}`));L.push("--------")}
  const r=b&&b[4];if(r&&(r.level||r.str||r.dex||r.int||r.Str||r.Dex||r.Int)){L.push("Requirements:");if(r.level)L.push("Level: "+r.level);[["Str","str"],["Dex","dex"],["Int","int"]].forEach(([K,k])=>{if(r[k]||r[K])L.push(`${K}: ${r[k]||r[K]}`)});L.push("--------")}
@@ -1016,10 +1044,13 @@ function cardHTML(name,prefer){
  const c=cardKey(name,prefer);if(!c)return"";const [k,n]=c;const d=CARDS[k][n];const foot=`<p class="icf">Before 1.0 · game data from Path of Building</p>`;
  const lines=a=>a.map(l=>`<div>${esc(l)}</div>`).join("");
  if(k==="u"){const b=CARDS.b[d[0]];const st=baseStats(b);const pk="p"+(PIDN++);PIDT.set(pk,pidText(n,d,b,st));
-  return `<div data-pid="${pk}"><div class="icard ic-u"><div class="ich"><b>${esc(n)}</b><span>${esc(d[0])}</span></div>
+  const nu=patchUnique(n,d);let now="";
+  if(nu){const nb=nu.base===d[0]?b:CARDS.b[nu.base]||(b?[b[0],b[1],[],[],null]:null),nst=baseStats(nb),qk="p"+(PIDN++);PIDT.set(qk,pidText(nu.name,[nu.base,nu.imps,nu.mods],nb,nst));
+   now=`<p class="icl"><b>1.0</b> · rebuilt from the patch notes. Check the lines below; new items may differ.</p><div data-pid="${qk}"><div class="icard ic-u"><div class="ich"><b>${esc(nu.name)}</b><span>${esc(nu.base)}</span></div>${nu.imps.length?`<div class="icm ici">${lines(nu.imps)}</div>`:""}<div class="icm">${lines(nu.mods)}</div></div></div><details class="icold"><summary>Before 1.0</summary>`}
+  return `${now}<div data-pid="${pk}"><div class="icard ic-u"><div class="ich"><b>${esc(n)}</b><span>${esc(d[0])}</span></div>
    ${st.length||b?`<div class="ics">${st.map(([l,v])=>`<div><span>${esc(l)}:</span> ${esc(v)}</div>`).join("")}${b&&reqTxt(b[4])?`<div class="icr">${esc(reqTxt(b[4]))}</div>`:""}</div>`:""}
    ${d[1].length?`<div class="icm ici">${lines(d[1])}</div>`:""}${d[2].length?`<div class="icm">${lines(d[2])}</div>`:""}
-   ${d[3]||d[4]?`<p class="icf">${[d[3]&&"League: "+d[3],d[4]&&"Source: "+d[4]].filter(Boolean).map(esc).join(" · ")}</p>`:""}${foot}</div></div>`}
+   ${d[3]||d[4]?`<p class="icf">${[d[3]&&"League: "+d[3],d[4]&&"Source: "+d[4]].filter(Boolean).map(esc).join(" · ")}</p>`:""}${foot}</div></div>${now?"</details>":""}`}
  if(k==="g"){const sup=d[0]==="Support";
   return `<div class="icard ic-g"><div class="ich"><b>${esc(n)}</b><span>${sup?"Support gem":esc(d[0]||"Skill")+" skill gem"}${d[5]?" · Tier "+d[5]:""}</span></div>
    ${d[1]?`<div class="ics"><div>${esc(d[1])}</div></div>`:""}
@@ -1145,7 +1176,7 @@ function renderSources(){
 
 /* ---------- router & events ---------- */
 /* ---------- passive tree ---------- */
-let TD=null,TV=null,TQ="",THIT=new Set(),TRAF=0,TB=new Set();
+let TD=null,TV=null,TQ="",THIT=new Set(),TRAF=0,TB=new Set(),THOV=null,TPIN=null;
 const TCOL={removed:"#e05555",reworked:"#a070e0",changed:"#e0a030",renamed:"#e0a030",new:"#50c080"};
 const TRAD=[38,62,92,58,120];
 async function renderTree(){
@@ -1154,7 +1185,7 @@ async function renderTree(){
   TD.E=TD.e.map(e=>[TD.P.get(e[0]),TD.P.get(e[1]),e[2],e[3]]).filter(e=>e[0]&&e[1]);
   treeEvents()}
  const pre=TD.v&&/^0\./.test(TD.v);const ch=[...TD.P.values()].filter(n=>n.st).length;
- $("#tinfo").innerHTML=`${pre?`<b>This is the ${esc(TD.v)} tree, from before 1.0.</b> GGG says the 1.0 tree data comes out shortly before release; it drops in here then. `:`Tree version ${esc(TD.v||"?")}. `}${ch} passives the notes name are ringed. Drag to move, scroll or pinch to zoom, tap a passive for its stats and changes.`;
+ $("#tinfo").innerHTML=`${pre?`<b>This is the ${esc(TD.v)} tree, from before 1.0.</b> GGG says the 1.0 tree data comes out shortly before release; it drops in here then. `:`Tree version ${esc(TD.v||"?")}. `}${ch} passives the notes name are ringed. Drag to move, scroll or pinch to zoom. Hover a passive (or tap it on a phone) for its stats and changes.`;
  const sel=$("#tbuild"),cur=sel.value;sel.innerHTML=`<option value="">None</option>`+ST.builds.map(b=>`<option value="${esc(b.id)}"${b.tree?"":" disabled"}>${esc(b.name)}${b.tree?"":" (re-import to show)"}</option>`).join("");sel.value=ST.builds.some(b=>b.id===cur&&b.tree)?cur:"";treeBuild();
  treeSize();if(!TV)treeFit();treeDraw()}
 function treeBuild(){const b=ST.builds.find(b=>b.id===$("#tbuild").value);TB=new Set(b&&b.tree||[]);const n=[...TB].filter(i=>TD.P.has(i)).length;
@@ -1180,22 +1211,32 @@ function treePaint(){
   if(n.st){g.strokeStyle=TCOL[n.st];g.lineWidth=Math.max(14,2.5*px);g.beginPath();g.arc(n.x,n.y,r+Math.max(22,4*px),0,7);g.stroke()}
   if(THIT.has(n.id)){g.strokeStyle="#ffffff";g.lineWidth=Math.max(16,3*px);g.beginPath();g.arc(n.x,n.y,r+Math.max(40,8*px),0,7);g.stroke()}}
  g.globalAlpha=1;
+ const hv=TPIN||THOV;if(hv){g.strokeStyle="#fff";g.lineWidth=Math.max(10,2*px);g.beginPath();g.arc(hv.x,hv.y,Math.max(TRAD[hv.k],(hv.k?3:2)*px)+Math.max(10,3*px),0,7);g.stroke()}
  const lab=n=>(n.k===2&&s>0.035)||(n.k===1&&s>0.09)||(THIT.has(n.id)&&s>0.05)||(n.k===0&&s>0.3);
  g.font=`${12*px}px system-ui,sans-serif`;g.textAlign="center";g.lineWidth=3*px;g.strokeStyle="#0b0b0f";
  for(const n of TD.P.values())if(n.name&&lab(n)){const y=n.y+TRAD[n.k]+16*px;g.fillStyle=n.k===2?"#f2dca0":n.k===1?"#e6d3a8":"#b8b0a0";g.strokeText(n.name,n.x,y);g.fillText(n.name,n.x,y)}}
 function treeAt(cx,cy){const w=(cx-TV.x)/TV.s,h=(cy-TV.y)/TV.s;let best=null,bd=Infinity;
  for(const n of TD.P.values()){const dd=Math.hypot(n.x-w,n.y-h),lim=Math.max(TRAD[n.k]*1.4,14/TV.s);if(dd<lim&&dd<bd){bd=dd;best=n}}return best}
+const TKIND=["Passive","Notable","Keystone","Jewel socket","Class start"];
+function treeTip(n,x,y,pin){const t=$("#ttip");if(!n){t.hidden=true;t.classList.remove("pin");return}
+ const x2=entOf(n.name),so=x2&&(x2.so||[])[0],me=x2&&(x2.me||[])[0],li=so!=null?E[so]:me!=null?E[me]:null;
+ t.innerHTML=`<h4>${esc(n.name||"Passive")}</h4><div class="tk">${TKIND[n.k]||"Passive"}${n.st?` · <span class="kb k-${n.st}">${KINDS[n.st]}</span>`:""}</div>${n.stats.length?`<ul>${n.stats.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>`:""}${li?`<div class="tn"><b>1.0:</b> ${esc(strip(li.t).slice(0,220))}${strip(li.t).length>220?"…":""}</div>`:""}${pin&&n.name?`<button class="btn" id="ttmore">All changes →</button>`:""}`;
+ t.hidden=false;t.classList.toggle("pin",!!pin);const W=t.parentElement.clientWidth,H=t.parentElement.clientHeight,w=t.offsetWidth,h=t.offsetHeight;
+ t.style.left=Math.max(6,Math.min(W-w-6,x+16))+"px";t.style.top=Math.max(6,Math.min(H-h-6,y+(y+16+h>H?-h-16:16)))+"px";
+ const mb=$("#ttmore");if(mb)mb.onclick=()=>treeOpen(n)}
 function treeZoom(f,cx,cy){const s2=Math.min(2,Math.max(0.004,TV.s*f));f=s2/TV.s;TV.x=cx-(cx-TV.x)*f;TV.y=cy-(cy-TV.y)*f;TV.s=s2;treeDraw()}
 function treeOpen(n){if(!n||!n.name)return;if(entOf(n.name)||TREEBY.has(lc(n.name)))showD({e:n.name});
  else openDrawer(`<div class="dh"><div><h2>${esc(n.name)}</h2></div><button class="ib" id="dclose" aria-label="Close">✕</button></div><p class="mini">Before 1.0 · passive</p><ul>${n.stats.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`)}
 function treeEvents(){
  const c=$("#tcv"),P=new Map();let moved=0,pinch=0;
  c.addEventListener("pointerdown",ev=>{c.setPointerCapture(ev.pointerId);P.set(ev.pointerId,{x:ev.offsetX,y:ev.offsetY});moved=0;c.classList.add("drag");if(P.size===2){const [a,b]=[...P.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y)}});
+ c.addEventListener("pointermove",ev=>{if(!P.size&&ev.pointerType==="mouse"&&!TPIN){const n=treeAt(ev.offsetX,ev.offsetY);if(n!==THOV){THOV=n;treeDraw()}treeTip(n,ev.offsetX,ev.offsetY,false);c.style.cursor=n?"pointer":""}});
+ c.addEventListener("pointerleave",()=>{if(!TPIN){THOV=null;treeTip(null);treeDraw()}});
  c.addEventListener("pointermove",ev=>{const o=P.get(ev.pointerId);if(!o)return;const nx=ev.offsetX,ny=ev.offsetY;
-  if(P.size===1){TV.x+=nx-o.x;TV.y+=ny-o.y;moved+=Math.abs(nx-o.x)+Math.abs(ny-o.y);treeDraw()}
+  if(P.size===1){TV.x+=nx-o.x;TV.y+=ny-o.y;moved+=Math.abs(nx-o.x)+Math.abs(ny-o.y);if(moved>6&&TPIN){TPIN=null;treeTip(null)}treeDraw()}
   P.set(ev.pointerId,{x:nx,y:ny});
   if(P.size===2){const [a,b]=[...P.values()],dd=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)treeZoom(dd/pinch,(a.x+b.x)/2,(a.y+b.y)/2);pinch=dd;moved+=10}});
- const up=ev=>{const had=P.has(ev.pointerId);P.delete(ev.pointerId);if(P.size<2)pinch=0;if(!P.size)c.classList.remove("drag");if(had&&ev.type==="pointerup"&&moved<6&&!P.size)treeOpen(treeAt(ev.offsetX,ev.offsetY))};
+ const up=ev=>{const had=P.has(ev.pointerId);P.delete(ev.pointerId);if(P.size<2)pinch=0;if(!P.size)c.classList.remove("drag");if(had&&ev.type==="pointerup"&&moved<6&&!P.size){const n=treeAt(ev.offsetX,ev.offsetY);TPIN=n&&n!==TPIN?n:null;THOV=null;treeTip(TPIN,ev.offsetX,ev.offsetY,true);treeDraw()}};
  c.addEventListener("pointerup",up);c.addEventListener("pointercancel",up);
  c.addEventListener("wheel",ev=>{ev.preventDefault();treeZoom(Math.exp(-ev.deltaY*0.0015),ev.offsetX,ev.offsetY)},{passive:false});
  document.querySelectorAll("[data-tz]").forEach(b=>b.addEventListener("click",()=>{const f=+b.dataset.tz;if(!f){treeFit();treeDraw()}else{const r=c.getBoundingClientRect();treeZoom(f,r.width/2,r.height/2)}}));
