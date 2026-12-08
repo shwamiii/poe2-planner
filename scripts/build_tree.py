@@ -1,11 +1,10 @@
-"""Rebuild the passive tree data files from GGG's official PoE2 tree export.
+"""Rebuild the ascendancy and passive-name data files from GGG's official PoE2 tree export.
 
 Usage (from the repo root):
     python scripts/build_tree.py                 # downloads the latest export from GitHub
     python scripts/build_tree.py path/to/data.json 1.0.0   # a local copy, with its version
 
 Writes:
-    data/tree.json        the main passive tree for the Tree tab
     data/asclayout.json   ascendancy screens for the Ascendancies tab
     data/treenames.json   notable/keystone names and stats, used by Path of Building
                           imports and autocomplete (merged, so codes from older trees still resolve)
@@ -87,36 +86,6 @@ def main():
             if a and a.get("id") and a.get("name"):
                 asc_names[a["id"]] = a["name"]
     ver = version_of(t, src)
-
-    # ---------- main tree ----------
-    def kind(n):
-        if n.get("classStartIndex") is not None: return 4
-        if n.get("isKeystone"): return 2
-        if n.get("isJewelSocket"): return 3
-        if n.get("isNotable"): return 1
-        return 0
-
-    main_ids = {k for k, n in nodes.items() if not n.get("ascendancyId") and not n.get("isMastery") and "x" in n and (n.get("name") or n.get("classStartIndex") is not None)}
-    strings, sidx = [], {}
-
-    def si(s):
-        if s not in sidx:
-            sidx[s] = len(strings); strings.append(s)
-        return sidx[s]
-
-    N = []
-    for k in sorted(main_ids, key=int):
-        n = nodes[k]
-        name = n.get("name", "")
-        if n.get("classStartIndex") is not None:
-            idxs = n["classStartIndex"] if isinstance(n["classStartIndex"], list) else [n["classStartIndex"]]
-            cls = [t["classes"][i]["name"] for i in idxs if i < len(t.get("classes", []))]
-            name = " / ".join(cls) or name.title()
-        N.append([k, round(n["x"]), round(n["y"]), kind(n), si(clean(name)), [si(clean(s)) for s in n.get("stats", [])]])
-    tree = {"v": ver, "src": "GGG poe2-skilltree-export", "s": strings, "n": N, "e": arcs(nodes, groups, main_ids),
-            "box": [t.get("min_x"), t.get("min_y"), t.get("max_x"), t.get("max_y")]}
-    json.dump(tree, open(os.path.join(DATA, "tree.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    print("tree.json:", len(N), "nodes,", len(tree["e"]), "edges, version", ver or "?")
 
     # ---------- ascendancy screens ----------
     lay = {}
