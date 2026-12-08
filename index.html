@@ -77,7 +77,7 @@ main .wrap{padding-block:24px 80px}
   <div class="top">
    <div>
     <h1>Super Sort Of Official FNFK Patch Notes Viewer</h1>
-    <p class="sub">Every 1.0 patch note line, searchable and filed by what it touches. Compare changes side by side and see what each of your builds gains or loses.</p>
+    <p class="sub">Path of Exile 2's 1.0 patch notes, made easy: check what changed for your build or idea, look anything up, or see how a mechanic like Skill Speed was hit.</p>
    </div>
    <div class="stats" id="stats"></div>
   </div>
@@ -90,7 +90,7 @@ main .wrap{padding-block:24px 80px}
  </div>
 </header>
 <nav class="tabs" aria-label="Views"><div class="wrap" id="tabs">
- <a href="#notes">Patch notes</a><a href="#new">What's new</a><a href="#topic">Topics</a><a href="#compare">Compare</a><a href="#asc">Ascendancies</a><a href="#builds">Builds</a><a href="#sources">Sources</a>
+ <a href="#start">Start</a><a href="#notes">All notes</a><a href="#new">What's new</a><a href="#topic">Topics</a><a href="#compare">Compare</a><a href="#asc">Ascendancies</a><a href="#builds">Builds</a><a href="#sources">Sources</a>
 </div></nav>
 
 <style>
@@ -158,10 +158,47 @@ mark{background:var(--brass-soft);color:inherit;border-radius:3px;padding:0 1px}
  @media (max-width:959px){#fbtn{display:inline-flex}.filters.closed{display:none}}
  .more{text-align:center;margin-top:10px}
  </style>
+ <style>
+ .hero{display:grid;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+ .hero h2{font:700 clamp(24px,3vw,30px)/1.15 var(--f-display)}
+ .hero p{max-width:70ch}
+ .ideain{display:flex;gap:8px;flex-wrap:wrap}.ideain input{flex:1 1 260px}
+ #startbody{display:grid;gap:16px}
+ .startgrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+ .startgrid .card p{font-size:15px}
+ .startgrid .card .btn{justify-self:start}
+ .vlist{display:grid;gap:10px}
+ .vrow{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:grid;gap:6px;background:var(--bg)}
+ .vt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+ .vt .ent{font-size:17px}
+ .vb{font:600 13px/1 var(--f-body);padding:5px 10px;border-radius:99px;flex:none;white-space:nowrap}
+ .v-gone{color:var(--rm);background:var(--rm-soft)}.v-rework{color:var(--rw);background:var(--rw-soft)}
+ .v-down{color:var(--warn);background:var(--warn-soft)}.v-up{color:var(--ok);background:var(--ok-soft)}
+ .v-mixed{color:var(--warn);border:1px solid var(--warn)}.v-new{color:var(--new);background:var(--new-soft)}
+ .v-renamed{color:var(--info);background:var(--info-soft)}.v-changed,.v-mention{color:var(--fg);background:var(--sunk)}
+ .v-none{color:var(--muted);border:1px dashed var(--line)}
+ .vsay{font-size:15px}.vsay .nums{display:inline-flex;margin-left:4px;vertical-align:middle}
+ .vline{font-size:14px;color:var(--muted);border-left:3px solid var(--line);padding-left:10px}
+ .vsum{font-size:16px}
+ .vin{display:flex;gap:10px;align-items:baseline;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;font-size:15px}
+ .icard{border:1px solid var(--line);border-radius:var(--r);background:var(--sunk);padding:0 0 10px;display:grid;gap:0;font-size:14.5px}
+ .ich{display:grid;gap:2px;text-align:center;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--surface);border-radius:var(--r) var(--r) 0 0}
+ .ich b{font:700 17px/1.2 var(--f-display);letter-spacing:.01em}
+ .ich span{font-size:13px;color:var(--muted)}
+ .ic-u .ich b{color:#c7782f}.ic-g .ich b{color:#3f9c8d}.ic-r .ich b{color:#9a7bd1}
+ .ics,.icm{display:grid;gap:3px;padding:8px 14px;text-align:center}
+ .ics{color:var(--muted)}.ics span{color:var(--muted)}.ics div{color:var(--fg)}
+ .icm{border-top:1px solid var(--line);color:var(--info)}
+ .icm.ici{color:var(--fg)}.icm.icd{color:var(--fg);text-align:left}
+ .icr{color:var(--muted)!important;font-size:13px}
+ .icl{color:var(--muted)}
+ .icf{font-size:12px;color:var(--muted);text-align:center;padding:4px 12px 0}
+ </style>
+ <section id="v-start" class="view" hidden><div id="startbody"></div></section>
  <section id="v-notes" class="view" hidden>
   <div class="searchrow">
    <label class="sr" for="q">Search patch notes</label>
-   <input type="search" id="q" placeholder="Search: Boneshatter, crit, Infernalist, low life…" autocomplete="off">
+   <input type="search" id="q" placeholder="Filter the lines below: Boneshatter, crit, Infernalist, low life…" autocomplete="off">
    <button class="btn" id="fbtn" aria-expanded="false" aria-controls="filters">Filters</button>
   </div>
   <div class="nl">
@@ -213,6 +250,8 @@ mark{background:var(--brass-soft);color:inherit;border-radius:3px;padding:0 1px}
  .gs .ac li .grp{font-size:12px;color:var(--muted);font-weight:600;min-height:0;padding:8px 10px 2px;cursor:default}
  .ac li.hd{min-height:26px;padding:8px 10px 2px;font-size:12px;font-weight:600;color:var(--muted);cursor:default;background:none!important}
  .tp{display:grid;gap:16px}
+ .alist{display:grid;gap:8px}.acls{display:grid;grid-template-columns:90px 1fr;gap:8px;align-items:center}
+ @media (max-width:600px){.acls{grid-template-columns:1fr;gap:4px}}
  .tpin{display:flex;gap:8px;max-width:560px}
  .tgrid{display:flex;flex-wrap:wrap;gap:6px}
  .tsum{font-size:16px;max-width:76ch;line-height:1.55}
@@ -245,7 +284,7 @@ mark{background:var(--brass-soft);color:inherit;border-radius:3px;padding:0 1px}
  </section>
 
  <style>
- .alist{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+ .alist{margin-bottom:16px}
  .apanel{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
  @media (min-width:1000px){.apanel.haslay{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}}
  .lay{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px;align-self:start}
@@ -261,13 +300,13 @@ mark{background:var(--brass-soft);color:inherit;border-radius:3px;padding:0 1px}
  .an.st-changed .dot,.an.st-renamed .dot{fill:var(--warn-soft);stroke:var(--warn)}
  .an .ring{fill:none;stroke-width:4;stroke-dasharray:6 6}
  .an.st-removed .ring{stroke:var(--rm)}.an.st-reworked .ring{stroke:var(--rw)}.an.st-changed .ring,.an.st-renamed .ring{stroke:var(--warn)}
- .an .lbl{font:600 26px var(--f-body);fill:var(--fg);paint-order:stroke;stroke:var(--surface);stroke-width:8px}
+ .an .lbl{font:600 30px var(--f-body);fill:var(--fg);paint-order:stroke;stroke:var(--surface);stroke-width:8px}
  .an:hover .dot,.an:focus .dot{stroke:var(--accent);stroke-width:6}
  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted);padding:6px 4px 2px}
  .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:2px solid}
  </style>
  <section id="v-asc" class="view" hidden>
-  <div class="vh"><h2>Ascendancies</h2><p>Every ascendancy the notes touch. Where the current node layout is known, changed nodes are marked on it: red for removed, purple for reworked, amber for changed. Tap a node for its current text and its 1.0 lines.</p></div>
+  <div class="vh"><h2>Ascendancies</h2><p>Pick an ascendancy to see its tree. Changed nodes are circled: red for removed, purple for reworked, amber for changed. Tap any node for what it did before 1.0 and what changed. The number on each button is how many lines mention it.</p></div>
   <div class="alist" id="alist"></div>
   <div id="apanel"></div>
  </section>
@@ -334,7 +373,7 @@ mark{background:var(--brass-soft);color:inherit;border-radius:3px;padding:0 1px}
 
 <style>
 #scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40}
-#drawer{position:fixed;top:0;right:0;bottom:0;width:min(480px,100vw);background:var(--bg);border-left:1px solid var(--line);z-index:41;overflow:auto;padding:18px 18px 40px;display:grid;gap:14px;align-content:start;box-shadow:-10px 0 30px rgba(0,0,0,.15)}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(480px,100vw);background:var(--bg);border-left:1px solid var(--line);z-index:41;overflow:auto;padding:18px 18px 40px;display:grid;gap:14px;align-content:start;grid-auto-rows:max-content;box-shadow:-10px 0 30px rgba(0,0,0,.15)}
 #drawer h2{font:700 24px/1.15 var(--f-display)}
 .dh{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
 .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -361,7 +400,7 @@ const lc=s=>String(s||"").toLowerCase();
 
 const CATS={new:"New content",ascendancy:"Ascendancies",passives:"Passive tree",skills:"Skills",supports:"Support gems",uniques:"Uniques",items:"Items and bases",league:"League",endgame:"Endgame",general:"General",campaign:"Campaign",monsters:"Monsters",ui:"UI and cosmetics",fixes:"Bug fixes"};
 const KINDS={new:"New",removed:"Removed",reworked:"Reworked",renamed:"Renamed",changed:"Changed",fix:"Fix",note:"Note"};
-const GUESS={buff:"Likely buff",nerf:"Likely nerf",mixed:"Mixed"};
+const GUESS={buff:"↑ Likely buff",nerf:"↓ Likely nerf",mixed:"↕ Mixed"};
 const TYPES={ascendancy:"Ascendancy",class:"Class",skill:"Skill",support:"Support gem",lineage:"Lineage support",unique:"Unique",node:"Ascendancy node",passive:"Passive",keystone:"Keystone",notable:"Notable",base:"Base or item",weapon:"Weapon type",other:"Other"};
 const WEAPONS=[["Daggers",["dagger"]],["Swords",["sword"]],["Traps",["trap"]],["One-Handed Maces",["one-handed mace","one hand mace"],"One-Handed Maces"],["Two-Handed Maces",["two-handed mace","two hand mace"],"Two-Handed Maces"],["Maces",["mace"]],["Spears",["spear"],"Spears"],["Quarterstaves",["quarterstaff","quarterstaves"],"Quarterstaves"],["Crossbows",["crossbow"],"Crossbows"],["Bows",["bow"]],["Wands",["wand"]],["Staves",["staff","staves"]],["Sceptres",["sceptre","scepter"]],["Talismans",["talisman"]],["Shields",["shield"]],["Bucklers",["buckler"]],["Foci",["focus","foci"]]];
 const WMAP=new Map(WEAPONS.map(w=>[lc(w[0]),{n:w[0],re:new RegExp("\\b(?:"+w[1].map(rx).join("|")+")(?:e?s)?\\b"),g:w[2]||""}]));
@@ -369,9 +408,9 @@ const CLASSES={Warrior:["Titan","Warbringer","Smith of Kitava"],Ranger:["Deadeye
 const FIELDS=[["skills","Skills","skill"],["supports","Support gems","support"],["uniques","Uniques","unique"],["weapons","Weapon types and base items","weapon"],["passives","Passives, keystones and ascendancy nodes","node"],["keywords","Mechanics and keywords","other"]];
 
 let D=null,E=[],X=[],XI=new Map(),LAY={};
-const S={topic:"",tx:new Set(),view:"notes",q:"",cats:new Set(),kinds:new Set(),guess:new Set(),star:false,bf:"",limit:200,cmp:[],asc:"",bid:"",nq:""};
-try{const p=JSON.parse(localStorage.getItem("pp-ui")||"null");if(p){S.cats=new Set(p.cats||[]);S.kinds=new Set(p.kinds||[]);S.guess=new Set(p.guess||[]);S.cmp=p.cmp||[];S.asc=p.asc||"";S.bid=p.bid||""}}catch(e){}
-const saveUI=()=>{try{localStorage.setItem("pp-ui",JSON.stringify({cats:[...S.cats],kinds:[...S.kinds],guess:[...S.guess],cmp:S.cmp,asc:S.asc,bid:S.bid}))}catch(e){}};
+const S={idea:"",topic:"",tx:new Set(),view:"notes",q:"",cats:new Set(),kinds:new Set(),guess:new Set(),star:false,bf:"",limit:200,cmp:[],asc:"",bid:"",nq:""};
+try{const p=JSON.parse(localStorage.getItem("pp-ui")||"null");if(p){S.cats=new Set(p.cats||[]);S.kinds=new Set(p.kinds||[]);S.guess=new Set(p.guess||[]);S.cmp=p.cmp||[];S.asc=p.asc||"";S.bid=p.bid||"";S.idea=p.idea||""}}catch(e){}
+const saveUI=()=>{try{localStorage.setItem("pp-ui",JSON.stringify({cats:[...S.cats],kinds:[...S.kinds],guess:[...S.guess],cmp:S.cmp,asc:S.asc,bid:S.bid,idea:S.idea}))}catch(e){}};
 
 /* ---------- storage: db when available, this browser otherwise ---------- */
 const ST={builds:[],stars:new Set(),mode:"local"};
@@ -655,6 +694,39 @@ function renderTopic(){
   <div class="card"><h3>Other topics</h3>${suggHTML}</div>`;
 }
 
+/* ---------- start: check a build or idea in plain words ---------- */
+const IDEA_EX=["Infernalist, Pyromantic Pact, Herald of Ash, crit","Amazon, Spears, Critical Hit Chance, Evasion","Lich, minion, Spirit, Energy Shield","Warbringer, Totem, Boneshatter, Armour"];
+function ideaTerms(s){return [...new Set(String(s||"").split(/[,\n;+]+/).map(t=>t.trim()).filter(Boolean))]}
+function canonTerm(t){const x=entOf(t);if(x)return x.n;const k=lc(t);
+ const a=ALL_ASC().find(z=>lc(z)===k)||Object.keys(CLASSES).find(z=>lc(z)===k)||(WMAP.get(k)||{}).n;if(a)return a;
+ const tn=TREEBY.get(k);return tn?tn[0]:t}
+function renderStart(){
+ const el=$("#startbody");const ts=ideaTerms(S.idea).map(canonTerm);
+ const vs=vSort(ts.map(t=>verdict(t)));
+ const c=k=>E.filter(e=>e.k===k).length;
+ el.innerHTML=`<div class="hero">
+   <h2>What does 1.0 change for you?</h2>
+   <p>Type what your build or idea relies on: an ascendancy, skills, uniques, passives, or mechanics like crit or Armour. Separate them with commas. Each one gets a plain answer: gone, reworked, weaker, stronger, or untouched.</p>
+   <form class="ideain" id="ideaform"><label class="sr" for="idea">Your build or idea</label><input type="text" id="idea" value="${esc(S.idea)}" placeholder="e.g. Infernalist, Herald of Ash, crit" autocomplete="off" spellcheck="false"><button class="btn pri" type="submit">Check</button></form>
+   <div class="chips"><span class="mini" style="align-self:center">Try:</span>${IDEA_EX.map((x,i)=>`<button class="chip" data-ideaex="${i}">${esc(x)}</button>`).join("")}</div>
+   <p class="mini">Have a Path of Building code? <button class="wl" data-pobopen="">Import it</button> and the whole build is checked.</p>
+  </div>
+  ${vs.length?`<div class="card"><h3>Your answer</h3>${vSummary(vs)}<div class="vlist">${vs.map(v=>vRow(v)).join("")}</div>
+   <div class="bacts"><button class="btn sm pri" id="ideasave">Save as a build</button><button class="btn sm" id="ideaclear">Clear</button></div>
+   <p class="mini">Stronger and weaker are read from the before → after numbers. They're usually right, but read the line when it matters.</p></div>`:""}
+  <div class="startgrid">
+   <div class="card"><h3>Look something up</h3><p>Any skill, unique, rune, passive or ascendancy. You get its item card and every change to it.</p><button class="btn sm" data-focusgs="">Search everything</button></div>
+   <div class="card"><h3>How did a mechanic change?</h3><p>See every change to one stat, with a plain read on whether scaling it got better or worse.</p><div class="chips">${["Skill Speed","Critical","Armour","Energy Shield","Minion","Totem","Ignite","Spirit"].map(t=>`<button class="chip" data-topic="${esc(t)}">${esc(t)}</button>`).join("")}</div></div>
+   <div class="card"><h3>The big picture</h3><p>${c("removed")} things removed, ${c("reworked")} reworked, and ${E.filter(e=>e.c==="new"&&e.y==="skill").length} new skills, ${E.filter(e=>e.c==="new"&&(e.y==="support"||e.y==="lineage")).length} new supports and ${E.filter(e=>e.c==="new"&&e.y==="unique").length} new uniques.</p><a class="btn sm" href="#new">See what's new and what's gone</a></div>
+  </div>`;
+}
+function saveIdea(){const ts=ideaTerms(S.idea).map(canonTerm);if(!ts.length)return;
+ const b=newBuild();b.name=ts.slice(0,3).join(", ")+(ts.length>3?"…":"");
+ ts.forEach(t=>{const k=lc(t);const cls=Object.keys(CLASSES).find(c=>lc(c)===k);const asc=ALL_ASC().find(a=>lc(a)===k);
+  if(cls){b.cls=cls;return}if(asc){b.asc=asc;b.cls=Object.keys(CLASSES).find(c=>CLASSES[c].includes(asc))||b.cls;return}
+  addTerm(b,fieldFor(t),t)});
+ queueSave();location.hash="#builds"}
+
 /* ---------- universal search ---------- */
 const GS={items:[],act:-1};
 function gsResults(q){
@@ -691,31 +763,49 @@ function gsPick(i){const p=GS.items[i];if(!p)return;const input=$("#gq");gsClose
 /* ---------- ascendancies ---------- */
 function ascList(){
  const changed=[...new Set(E.filter(e=>e.c==="ascendancy").map(e=>e.b))];
- return {changed,added:["Knight","Weaponmaster","Assassin","Stalker"],other:["Gemling Legionnaire"]};
+ const added=["Knight","Weaponmaster","Assassin","Stalker"];return {changed,added,other:ALL_ASC().filter(a=>!changed.includes(a)&&!added.includes(a))};
 }
 function ascStatus(asc){const m={};X.forEach(x=>{if(x.as===asc&&x.st)m[lc(x.n)]=x.st});return m}
 function laySVG(asc){
  const L=LAY[asc];if(!L)return"";const st=ascStatus(asc);const P={};L.n.forEach(n=>P[n[0]]=n);
- const pad=70,px=150,W=L.w+px*2,H=L.h+pad*2+30;
+ const F=30,RAD=n=>n[4]==="start"?34:n[4]==="notable"?22:9;
+ /* place labels where they don't hit a node or another label: below, above, right, left */
+ const boxes=L.n.map(n=>{const r=RAD(n)+(st[lc(n[3])]?16:0);return [n[1]-r,n[2]-r,n[1]+r,n[2]+r]});
+ const hit=(b,c)=>b[0]<c[2]&&b[2]>c[0]&&b[1]<c[3]&&b[3]>c[1];
+ const labels={};
+ L.n.filter(n=>st[lc(n[3])]||n[4]==="notable").sort((a,b)=>(RAD(b)-RAD(a))||a[1]-b[1]).forEach(n=>{
+  const r=RAD(n)+(st[lc(n[3])]?16:0),w=n[3].length*F*.56,x=n[1],y=n[2];
+  const cand=[[x,y+r+F+4],[x,y-r-10],[x+r+10+w/2,y+F*.35],[x-r-10-w/2,y+F*.35],[x,y+r+F*2+12],[x,y-r-F-18]];
+  let best=null,bo=1e9;
+  for(const [cx,by] of cand){const b=[cx-w/2,by-F,cx+w/2,by+6];const o=boxes.filter(c=>hit(b,c)).length;if(o<bo){bo=o;best=[cx,by,b]}if(!o)break}
+  labels[n[0]]=best;boxes.push(best[2])});
+ const xs=boxes.flatMap(b=>[b[0],b[2]]),ys=boxes.flatMap(b=>[b[1],b[3]]);
+ const m=24,minX=Math.min(...xs)-m,minY=Math.min(...ys)-m,W=Math.max(...xs)+m-minX,H=Math.max(...ys)+m-minY;
  const edges=L.e.map(e=>{const a=P[e[0]],b=P[e[1]];if(!a||!b)return"";
   return e.length>2?`<path d="M${a[1]} ${a[2]} A${e[2]} ${e[2]} 0 0 ${e[3]} ${b[1]} ${b[2]}"/>`:`<line x1="${a[1]}" y1="${a[2]}" x2="${b[1]}" y2="${b[2]}"/>`}).join("");
- const nodes=L.n.map(n=>{const s=st[lc(n[3])];const r=n[4]==="start"?34:n[4]==="notable"?22:9;
-  return `<g class="an an-${n[4]}${s?" st-"+s:""}" tabindex="0" role="button" aria-label="${esc(n[3])}${s?", "+KINDS[s]:""}" data-node="${esc(n[0])}" data-asc="${esc(asc)}" transform="translate(${n[1]} ${n[2]})">${s?`<circle class="ring" r="${r+16}"/>`:""}<circle class="dot" r="${r}"/>${s==="removed"?`<path class="x" d="M-11 -11l22 22M11 -11l-22 22"/>`:""}${s||n[4]==="notable"?`<text class="lbl" y="${r+44}" text-anchor="middle">${esc(n[3])}</text>`:""}</g>`}).join("");
- return `<div class="lay"><svg viewBox="${-px} ${-pad} ${W} ${H}" role="img" aria-label="${esc(asc)} node layout before 1.0">${`<g class="edges">${edges}</g>`}${nodes}</svg>
+ const nodes=L.n.map(n=>{const s=st[lc(n[3])];const r=RAD(n);const lb=labels[n[0]];
+  return `<g class="an an-${n[4]}${s?" st-"+s:""}" tabindex="0" role="button" aria-label="${esc(n[3])}${s?", "+KINDS[s]:""}" data-node="${esc(n[0])}" data-asc="${esc(asc)}" transform="translate(${n[1]} ${n[2]})">${s?`<circle class="ring" r="${r+16}"/>`:""}<circle class="dot" r="${r}"/>${s==="removed"?`<path class="x" d="M-11 -11l22 22M11 -11l-22 22"/>`:""}${lb?`<text class="lbl" x="${(lb[0]-n[1]).toFixed(1)}" y="${(lb[1]-n[2]).toFixed(1)}" text-anchor="middle">${esc(n[3])}</text>`:""}</g>`}).join("");
+ return `<div class="lay"><svg viewBox="${minX.toFixed(0)} ${minY.toFixed(0)} ${W.toFixed(0)} ${H.toFixed(0)}" role="img" aria-label="${esc(asc)} passive tree before 1.0">${`<g class="edges">${edges}</g>`}${nodes}</svg>
   <div class="legend"><span><i style="border-color:var(--rm)"></i>Removed</span><span><i style="border-color:var(--rw)"></i>Reworked</span><span><i style="border-color:var(--warn)"></i>Changed</span><span><i style="border-color:var(--muted)"></i>No line in the notes</span></div>
-  <p class="mini" style="padding:0 4px 4px">Layout is the pre-1.0 tree from Path of Building. New 1.0 nodes have no known position, so they're listed instead.</p></div>`;
+  <p class="mini" style="padding:0 4px 4px">The tree as it was before 1.0, from Path of Building. Nodes added in 1.0 have no known position yet, so they're listed separately.</p></div>`;
+}
+function ascNodeList(asc){
+ const L=LAY[asc];if(!L)return"";const st=ascStatus(asc);
+ const ns=L.n.filter(n=>n[4]!=="small").sort((a,b)=>(a[4]==="start"?-1:0)-(b[4]==="start"?-1:0)||(st[lc(b[3])]?1:0)-(st[lc(a[3])]?1:0)||a[3].localeCompare(b[3]));
+ return `<details class="item"${Object.keys(st).length?"":" open"}><summary><b>Every notable</b>&nbsp;<span class="mini">${ns.length} nodes, what each did before 1.0</span></summary><div class="body"><div class="vlist">${ns.map(n=>{const s=st[lc(n[3])];
+  return `<div class="vrow"><div class="vt"><button class="ent" data-anode="${esc(asc)}|${esc(n[0])}">${esc(n[3])}</button>${s?`<span class="vb v-${s==="removed"?"gone":s==="reworked"?"rework":"changed"}">${KINDS[s]}</span>`:n[4]==="start"?`<span class="vb v-none">Start</span>`:`<span class="vb v-none">No change listed</span>`}</div>${n[5].length?`<p class="vsay">${n[5].map(esc).join("<br>")}</p>`:""}</div>`}).join("")}</div></div></details>`;
 }
 function renderAsc(){
  const A=ascList();if(!S.asc)S.asc=A.changed[0]||"";
  const chip=(a,tag)=>{const n=linesFor(a);const k=n.subj.length+n.ment.length;return `<button class="chip" data-asc="${esc(a)}" aria-pressed="${a===S.asc}">${esc(a)}${tag?` <span class="c">${tag}</span>`:""}<span class="c">${k}</span></button>`};
- $("#alist").innerHTML=A.changed.map(a=>chip(a,"")).join("")+A.added.map(a=>chip(a,"new")).join("")+A.other.map(a=>chip(a,"")).join("");
+ $("#alist").innerHTML=Object.entries(CLASSES).map(([cl,as])=>`<div class="acls"><span class="mini">${esc(cl)}</span><div class="chips">${as.map(a=>chip(a,A.added.includes(a)?"new":"")).join("")}</div></div>`).join("");
  const asc=S.asc;const L=linesFor(asc);
  const lay=laySVG(asc);
  const newNodes=[...new Set(L.subj.flatMap(i=>[...E[i].t.matchAll(/Ascendancy Passive:?\s*\*\*([^*]+)\*\*/g)].map(m=>m[1])))];
- $("#apanel").innerHTML=`<div class="apanel${lay?" haslay":""}">${lay}
-  <div class="grp">${newNodes.length?`<div class="card"><h3>New 1.0 nodes<span class="c">${newNodes.length}</span></h3><div class="names">${newNodes.map(nameBtn).join("")}</div></div>`:""}
-  ${L.subj.map(i=>lineHTML(E[i],[],true)).join("")||`<div class="empty">${A.added.includes(asc)?"A new ascendancy. The notes announce it but list no node text.":"No ascendancy lines for this one."}</div>`}
-  ${L.ment.length?`<details class="item"><summary><b>${L.ment.length}</b>&nbsp;other lines mention ${esc(asc)}</summary><div class="body">${L.ment.map(i=>lineHTML(E[i])).join("")}</div></details>`:""}</div></div>`;
+ const side=`${newNodes.length?`<div class="card"><h3>New 1.0 nodes<span class="c">${newNodes.length}</span></h3><div class="names">${newNodes.map(nameBtn).join("")}</div></div>`:""}
+  ${L.subj.map(i=>lineHTML(E[i],[],true)).join("")||`<div class="empty">${A.added.includes(asc)?"A brand-new 1.0 ascendancy. The notes only announce it, and its tree isn't in any public game data yet, so there's no screen to draw. It will fill in once Path of Building adds the 1.0 tree.":"The notes list no changes for this ascendancy, so its nodes are probably the same as before. Tap a node to see what it does."}</div>`}
+  ${L.ment.length?`<details class="item"><summary><b>${L.ment.length}</b>&nbsp;other lines mention ${esc(asc)}</summary><div class="body">${L.ment.map(i=>lineHTML(E[i])).join("")}</div></details>`:""}`;
+ $("#apanel").innerHTML=`<div class="apanel${lay&&L.subj.length?" haslay":""}">${lay?`<div class="grp">${lay}${ascNodeList(asc)}</div>`:""}<div class="grp">${side}</div></div>`;
 }
 
 /* ---------- builds ---------- */
@@ -749,7 +839,10 @@ function impactHTML(b){
  const none=T.filter(([f,t])=>termStatus(t)==="none");
  const items=T.filter(([f,t])=>termStatus(t)!=="none");
  const kw=(b.keywords||[]);
- return `<div class="sum">${[[all.size,"lines touch this build"],[c.removed||0,"removed"],[c.reworked||0,"reworked"],[c.buff||0,"likely buffs"],[c.nerf||0,"likely nerfs"]].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("")}</div>
+ const vs=vSort([...(b.asc?[b.asc]:[]),...FIELDS.flatMap(([f])=>(b[f]||[]).map(t=>[f,t]))].map(z=>Array.isArray(z)?verdict(z[1],z[0]):verdict(z)));
+ const vc={};vs.forEach(v=>(vc[v.v]=vc[v.v]||[]).push(v));
+ const inshort=vs.length?`<div class="card"><h3>In short</h3>${vSummary(vs)}<div class="grp">${VORDER.filter(k=>vc[k]).map(k=>`<div class="vt" style="justify-content:flex-start"><span class="vb v-${k}">${VD[k][0]}</span><span>${vc[k].map(v=>`<button class="ent" data-e="${esc(v.n)}">${esc(v.n)}</button>`).join(", ")}</span></div>`).join("")}</div><p class="mini">Open any name for its item card and the exact lines. Details for each part are below.</p></div>`:"";
+ return inshort+`<div class="sum">${[[all.size,"lines touch this build"],[c.removed||0,"removed"],[c.reworked||0,"reworked"],[c.buff||0,"likely buffs"],[c.nerf||0,"likely nerfs"]].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("")}</div>
   ${gone.length?`<div class="banner" role="note"><span aria-hidden="true">⚠</span><span><b>Check first:</b> ${gone.map(([f,t])=>`<button class="ent" data-e="${esc(t)}">${esc(t)}</button> (${KINDS[termStatus(t)].toLowerCase()})`).join(", ")}.</span></div>`:""}
   ${items.map(([f,t])=>{const L=linesFor(t);const s=termStatus(t);const ids=f==="asc"?L.subj:[...L.subj,...L.ment];
    const sl=f==="asc"?"changed":s;return `<details class="item"${f!=="asc"&&["removed","reworked"].includes(s)?" open":""}><summary><span class="kb k-${KINDS[sl]?sl:"changed"}">${f==="asc"?"Ascendancy":KINDS[s]||"Mentioned"}</span><b>${esc(t)}</b><span class="mini">${f==="asc"?"Ascendancy":FIELDS.find(x=>x[0]===f)[1].split(",")[0]} · ${ids.length} line${ids.length===1?"":"s"}</span></summary><div class="body"><div class="bacts"><button class="btn sm" data-e="${esc(t)}">Open ${esc(t)}</button><button class="btn sm" data-topic="${esc(t)}">Topic overview</button></div>${ids.slice(0,30).map(i=>lineHTML(E[i],[lc(t)])).join("")}</div></details>`}).join("")}
@@ -757,11 +850,12 @@ function impactHTML(b){
   ${kw.length?kw.map(t=>{const L=linesFor(t);const ids=[...L.subj,...L.ment];return `<details class="item"><summary><span class="kb k-changed">Keyword</span><b>${esc(t)}</b><span class="mini">${ids.length} lines mention it</span></summary><div class="body"><div class="bacts"><button class="btn sm" data-topic="${esc(t)}">Topic overview for ${esc(t)}</button></div>${ids.slice(0,40).map(i=>lineHTML(E[i],[lc(t)])).join("")||'<p class="mini">No line mentions it.</p>'}${ids.length>40?`<p class="mini">Showing 40 of ${ids.length}. Search for it in Patch notes to see all.</p>`:""}</div></details>`}).join(""):""}`;
 }
 function addTerm(b,f,raw){const parts=raw.split(",").map(s=>s.trim()).filter(Boolean);if(!parts.length)return;b[f]=b[f]||[];parts.forEach(p=>{const x=entOf(p);const n=x?x.n:p;if(!b[f].some(t=>lc(t)===lc(n)))b[f].push(n)});queueSave()}
-function fieldFor(name){const x=entOf(name);const ty=x&&x.ty;if(ty==="skill")return"skills";if(ty==="support"||ty==="lineage")return"supports";if(ty==="unique")return"uniques";if(["node","passive","keystone","notable"].includes(ty))return"passives";if(ty==="base"||WMAP.has(lc(name)))return"weapons";return"keywords"}
+function fieldFor(name){const x=entOf(name);const ty=x&&x.ty;if(ty==="skill")return"skills";if(ty==="support"||ty==="lineage")return"supports";if(ty==="unique")return"uniques";if(["node","passive","keystone","notable"].includes(ty))return"passives";if(ty==="base"||WMAP.has(lc(name)))return"weapons";if(TREEBY.has(lc(name)))return"passives";return"keywords"}
 
 /* ---------- Path of Building import ---------- */
+const DV="20261208a"; /* bump when a data file changes so browsers fetch the new copy */
 let TREE=null;
-async function loadTree(){if(!TREE)TREE=await fetch("data/treenames.json").then(r=>r.ok?r.json():{n:{}}).catch(()=>({n:{}}));return TREE}
+async function loadTree(){if(!TREE)TREE=await fetch("data/treenames.json?v="+DV).then(r=>r.ok?r.json():{n:{}}).catch(()=>({n:{}}));return TREE}
 async function pobDoc(raw){
  let s=String(raw||"").trim();if(!s)throw new Error("empty");
  if(/^https?:\/\/|pobb\.in\/|poe\.ninja\//i.test(s))throw new Error("link");
@@ -871,6 +965,88 @@ function treeNow(name){const n=TREEBY.get(lc(name));if(!n)return"";
  return `<div class="now"><span class="mini">Before 1.0 · ${TREE_TY[n[1]]||"Passive"}${n[2]?" · "+esc(n[2]):""} · from Path of Building</span>${(n[3]||[]).length?`<ul>${n[3].map(s=>`<li>${esc(s)}</li>`).join("")}</ul>`:"<br>—"}</div>`}
 const ALL_ASC=()=>Object.values(CLASSES).flat();
 function poeLink(n){const base=n.split(" / ")[0].replace(/['’]/g,"").replace(/\s+/g,"_");return "https://poe2db.tw/us/"+encodeURIComponent(base).replace(/%2C/g,",")}
+/* ---------- item, gem and rune cards (pre-1.0 game data from Path of Building) ---------- */
+let CARDS=null,CI=new Map();
+async function loadCards(){if(CARDS)return CARDS;
+ try{CARDS=await fetch("data/itemcards.json?v="+DV).then(r=>r.ok?r.json():null)}catch(e){CARDS=null}
+ if(CARDS){CI=new Map();[["b","b"],["r","r"],["g","g"],["u","u"]].forEach(([k])=>Object.keys(CARDS[k]||{}).forEach(n=>CI.set(lc(n),[k,n])))}
+ return CARDS}
+function cardKey(name,prefer){
+ const x=entOf(name);const cands=[name,...((x&&x.al)||[])];
+ const more=[];cands.forEach(n=>{more.push(n.replace(/\s+(?:I{1,3}|IV|V)$/,""),n+" I");n.split(/\s*\/\s*|,\s*/).forEach(p=>p&&more.push(p))});
+ for(const n of [...cands,...more]){const c=CI.get(lc(n.trim()));if(c&&(!prefer||c[0]===prefer))return c}
+ return null}
+const STATN={PhysicalMin:"",PhysicalMax:"",CritChanceBase:"Critical Hit Chance",AttackRateBase:"Attacks per Second",Range:"Weapon Range",ReloadTimeBase:"Reload Time",Armour:"Armour",Evasion:"Evasion Rating",EnergyShield:"Energy Shield",Ward:"Ward",BlockChance:"Block chance",MovementPenalty:"Movement Speed",life:"Recovers Life",mana:"Recovers Mana",duration:"Duration",chargesUsed:"Consumes charges",chargesMax:"Holds charges"};
+function baseStats(b){if(!b)return[];const st=Object.fromEntries(b[2]);const out=[];
+ if(st.PhysicalMin)out.push(["Physical Damage",`${st.PhysicalMin}–${st.PhysicalMax}`]);
+ b[2].forEach(([k,v])=>{if(k==="PhysicalMin"||k==="PhysicalMax")return;const l=STATN[k];if(l===undefined)return;
+  let val=v;if(k==="CritChanceBase"||k==="BlockChance")val=v+"%";if(k==="MovementPenalty")val="-"+v+"%";if(k==="duration"||k==="ReloadTimeBase")val=v+"s";if(k==="Range")val=(v/10)+" metres";out.push([l,val])});
+ return out}
+const reqTxt=r=>{if(!r)return"";const p=[];if(r.level)p.push("Level "+r.level);["str","dex","int","Str","Dex","Int"].forEach(k=>{if(r[k])p.push(r[k]+" "+k[0].toUpperCase()+k.slice(1,3).toLowerCase())});return p.length?"Requires "+p.join(", "):""};
+const SLOTN={weapon:"Weapon","caster":"Caster weapon",armour:"Armour","body armour":"Body armour",helmet:"Helmet",gloves:"Gloves",boots:"Boots",shield:"Shield",focus:"Focus","bow":"Bow",sceptre:"Sceptre",wand:"Wand",staff:"Staff",jewellery:"Jewellery",ring:"Ring",amulet:"Amulet",belt:"Belt"};
+function cardHTML(name,prefer){
+ if(!CARDS)return `<p class="mini" id="cardwait">Loading item data…</p>`;
+ const c=cardKey(name,prefer);if(!c)return"";const [k,n]=c;const d=CARDS[k][n];const foot=`<p class="icf">Before 1.0 · game data from Path of Building</p>`;
+ const lines=a=>a.map(l=>`<div>${esc(l)}</div>`).join("");
+ if(k==="u"){const b=CARDS.b[d[0]];const st=baseStats(b);
+  return `<div class="icard ic-u"><div class="ich"><b>${esc(n)}</b><span>${esc(d[0])}</span></div>
+   ${st.length||b?`<div class="ics">${st.map(([l,v])=>`<div><span>${esc(l)}:</span> ${esc(v)}</div>`).join("")}${b&&reqTxt(b[4])?`<div class="icr">${esc(reqTxt(b[4]))}</div>`:""}</div>`:""}
+   ${d[1].length?`<div class="icm ici">${lines(d[1])}</div>`:""}${d[2].length?`<div class="icm">${lines(d[2])}</div>`:""}
+   ${d[3]||d[4]?`<p class="icf">${[d[3]&&"League: "+d[3],d[4]&&"Source: "+d[4]].filter(Boolean).map(esc).join(" · ")}</p>`:""}${foot}</div>`}
+ if(k==="g"){const sup=d[0]==="Support";
+  return `<div class="icard ic-g"><div class="ich"><b>${esc(n)}</b><span>${sup?"Support gem":esc(d[0]||"Skill")+" skill gem"}${d[5]?" · Tier "+d[5]:""}</span></div>
+   ${d[1]?`<div class="ics"><div>${esc(d[1])}</div></div>`:""}
+   ${d[3]?`<div class="icm icd">${esc(d[3])}</div>`:""}
+   <div class="ics">${d[2]?`<div><span>Needs:</span> ${esc(d[2])}</div>`:""}${reqTxt(d[4])?`<div class="icr">${esc(reqTxt(d[4]))}</div>`:""}</div>${foot}</div>`}
+ if(k==="r"){return `<div class="icard ic-r"><div class="ich"><b>${esc(n)}</b><span>${esc(({SoulCore:"Soul Core",Rune:"Rune"})[d[0]]||d[0]||"Socketable")}${d[2]?" · Level "+d[2]:""}</span></div>
+   <div class="icm">${Object.entries(d[1]).map(([s,ls])=>`<div><span class="icl">${esc(SLOTN[s]||s)}:</span> ${ls.map(esc).join("; ")}</div>`).join("")}</div>${foot}</div>`}
+ if(k==="b"){const st=baseStats(d);
+  return `<div class="icard ic-b"><div class="ich"><b>${esc(n)}</b><span>${esc([d[0],d[1]].filter(Boolean).join(" · "))}</span></div>
+   ${st.length||reqTxt(d[4])?`<div class="ics">${st.map(([l,v])=>`<div><span>${esc(l)}:</span> ${esc(v)}</div>`).join("")}${reqTxt(d[4])?`<div class="icr">${esc(reqTxt(d[4]))}</div>`:""}</div>`:""}
+   ${d[3].length?`<div class="icm ici">${lines(d[3])}</div>`:""}${foot}</div>`}
+ return ""}
+
+/* ---------- plain-language verdicts: what a change means for you ---------- */
+const VD={gone:["Gone","Removed in 1.0. Plan a replacement."],rework:["Reworked","Works differently now. Read the new version before planning around it."],
+ down:["Weaker","Its numbers went down."],mixed:["Mixed","Some of its numbers went up and some went down."],changed:["Changed","Changed, but with no clear up or down. Read the line."],
+ renamed:["Renamed","Same thing under a new name."],up:["Stronger","Its numbers went up."],new:["New","New in 1.0."],
+ mention:["Touched indirectly","No line is about it directly, but other lines mention it."],none:["Not in the notes","No line mentions it, so it's probably unchanged. The translation may use a different name, though."]};
+const VORDER=["gone","rework","down","mixed","changed","renamed","up","new","mention","none"];
+function verdict(term,f){
+ const x=entOf(term);const n=x?x.n:term;const t=lc(n);
+ const isAsc=ALL_ASC().some(a=>lc(a)===t),isCls=Object.keys(CLASSES).some(c=>lc(c)===t);
+ const L=linesFor(n);const mk=(v,say,extra={})=>Object.assign({n,v,label:VD[v][0],say:say||VD[v][1]},extra);
+ if(isAsc||isCls){const ids=L.subj.length?L.subj:L.ment;if(!ids.length)return mk("none");
+  const c={};ids.forEach(i=>c[E[i].k]=(c[E[i].k]||0)+1);
+  if(E.some(e=>e.k==="new"&&e.c==="new"&&new RegExp("\\*\\*"+rx(n)+"\\*\\*","i").test(e.t)&&/^Added/.test(e.t)))return mk("new",`New in 1.0. ${ids.length} line${ids.length===1?"":"s"} mention it.`);
+  const parts=[["removed","removed"],["reworked","reworked"],["new","new"],["changed","changed"]].filter(([k])=>c[k]).map(([k,l])=>`${c[k]} ${l}`);
+  return mk(c.removed||c.reworked?"rework":"changed",`${ids.length} line${ids.length===1?"":"s"} about it: ${parts.join(", ")}.${isAsc?" Open it to see which nodes.":""}`)}
+ const known=x||WMAP.has(t)||TREEBY.has(t);
+ if(!known||f==="keywords"){const ids=topicIds([n]);if(!ids.length)return mk("none");
+  const re=anyRe([n]);let up=0,down=0;ids.forEach(i=>{const a=analyze(E[i],re);up+=a.nums.filter(z=>z.g==="buff").length+(a.gain?1:0)+(a.pen?1:0);down+=a.nums.filter(z=>z.g==="nerf").length+(a.lost?1:0)});
+  const v=up+down<3?"changed":up>=down*1.5?"up":down>=up*1.5?"down":"mixed";
+  return mk(v,`${ids.length} line${ids.length===1?"":"s"} mention it. ${up} add or raise it, ${down} cut or lower it.${v==="changed"?" Too few to call a direction.":""}`,{topic:true})}
+ const s=termStatus(n);
+ if(s==="removed")return mk("gone");if(s==="reworked")return mk("rework");if(s==="renamed")return mk("renamed");if(s==="new")return mk("new");
+ if(!L.subj.length)return L.ment.length?mk("mention",`No line is about it directly, but ${L.ment.length} line${L.ment.length===1?"":"s"} mention it.`):mk("none");
+ const ps=L.subj.flatMap(i=>E[i].p||[]).filter(p=>p[3]);const gs=L.subj.map(i=>E[i].g).filter(Boolean);
+ const b=gs.includes("buff")||ps.some(p=>p[3]==="buff"),nn=gs.includes("nerf")||ps.some(p=>p[3]==="nerf"),mx=gs.includes("mixed");
+ const nums=ps.slice(0,3).map(p=>[p[0],p[1],p[3]]);
+ return mk(mx||(b&&nn)?"mixed":b?"up":nn?"down":"changed","",{nums,first:L.subj[0]});
+}
+const vBadge=v=>`<span class="vb v-${v.v}">${esc(v.label)}</span>`;
+function vRow(v,opts={}){
+ const line=v.first!==undefined&&!opts.noLine?E[v.first]:null;
+ return `<div class="vrow"><div class="vt"><button class="ent" data-e="${esc(v.n)}">${esc(v.n)}</button>${vBadge(v)}</div>
+  <p class="vsay">${esc(v.say)}${v.nums&&v.nums.length?` <span class="nums">${v.nums.map(p=>`<span class="nc n-${p[2]}"><s>${esc(p[0])}</s> → <b>${esc(p[1])}</b></span>`).join("")}</span>`:""}</p>
+  ${line?`<p class="vline">${fmt(line.t,[lc(v.n)],line)}</p>`:""}${v.topic?`<button class="wl mini" data-topic="${esc(v.n)}">See every line about ${esc(v.n)}</button>`:""}</div>`}
+function vSummary(vs){
+ const c={};vs.forEach(v=>c[v.v]=(c[v.v]||0)+1);
+ const parts=VORDER.filter(k=>c[k]).map(k=>`${c[k]} ${VD[k][0].toLowerCase()}`);
+ const first=vs.filter(v=>v.v==="gone"||v.v==="rework");
+ return `<p class="vsum">Of the ${vs.length} thing${vs.length===1?"":"s"} you listed: <b>${parts.join(", ")}</b>.</p>${first.length?`<p class="vsum">Look at these first: ${first.map(v=>`<button class="ent" data-e="${esc(v.n)}">${esc(v.n)}</button>`).join(", ")}.</p>`:vs.some(v=>v.v==="down"||v.v==="mixed")?`<p class="vsum">Nothing you listed was removed or reworked, but some parts were weakened or got mixed changes. Check those next.</p>`:`<p class="vsum">Nothing you listed was removed, reworked or weakened.</p>`}`}
+const vSort=vs=>vs.sort((a,b)=>VORDER.indexOf(a.v)-VORDER.indexOf(b.v));
+
 /* lines that print **name** in bold, and the other senses ("the X skill") the name is used in */
 function boldLines(n){const k="**"+lc(n)+"**";return E.filter(e=>[e.t,...(e.x||[])].some(t=>lc(t).includes(k))).map(e=>e.id)}
 function sensesOf(n,own){const out=new Map();const re=new RegExp("\\*\\*"+rx(n)+"\\*\\*([^*]{0,20})","gi");
@@ -885,6 +1061,8 @@ function entityDrawer(name,extraNow,back){
  openDrawer(`<div class="dh"><div><h2>${esc(n)}</h2><div class="meta">${tyl?`<span class="mini">${esc(tyl)}${!isAsc&&ascOf?" · "+esc(ascOf):""}</span>`:""}${x&&x.st?`<span class="kb k-${x.st}">${KINDS[x.st]}</span>`:""}</div></div><button class="ib" id="dclose" aria-label="Close">✕</button></div>
   ${x&&x.al?`<p class="mini">Also written as: ${x.al.map(esc).join(" · ")}</p>`:""}
   ${other.length?`<p class="mini">The notes also use this name for ${other.map(([s,i])=>`<button class="wl" data-e="${esc(n)}" data-as="${s}" data-src="${i}">the ${esc(n)} ${SENSE_LABEL[s].toLowerCase()}</button>`).join(" and ")}.</p>`:""}
+  ${(()=>{const v=verdict(n);return `<div class="vin">${vBadge(v)}<span>${esc(v.say)}${v.nums&&v.nums.length?` <span class="nums">${v.nums.map(p=>`<span class="nc n-${p[2]}"><s>${esc(p[0])}</s> → <b>${esc(p[1])}</b></span>`).join("")}</span>`:""}</span></div>`})()}
+  ${cardHTML(n)||(x&&x.st==="new"&&["unique","skill","support","lineage","base"].includes(x.ty)?`<p class="mini">New in 1.0, so there's no game data for it yet. The lines below are everything known so far.</p>`:"")}
   ${extraNow||treeNow(n)}
   <div class="bacts"><button class="btn sm pri" data-addent="${esc(n)}">＋ Add to a build</button><button class="btn sm" data-cmpadd="${esc(n)}">Compare</button><button class="btn sm" data-topic="${esc(n)}">Topic overview</button>${ascOf?`<button class="btn sm" data-gotoasc="${esc(ascOf)}">${esc(ascOf)} tree</button>`:""}<a class="btn sm" href="${poeLink(n)}" target="_blank" rel="noopener">poe2db ↗</a></div>
   ${L.subj.length?`<h3 class="mini">About it · ${L.subj.length}</h3>${L.subj.map(i=>lineHTML(E[i],[lc(n)])).join("")}`:""}
@@ -898,6 +1076,7 @@ function senseDrawer(name,as,src,back){
  const from=e?(e.j||e.b||""):"";const fromAsc=e&&e.c==="ascendancy"&&e.b?e.b:"";
  openDrawer(`<div class="dh"><div><h2>${esc(name)}</h2><div class="meta"><span class="mini">${esc(label)}${fromAsc?" · from the "+esc(fromAsc)+" ascendancy":""}</span></div></div><button class="ib" id="dclose" aria-label="Close">✕</button></div>
   <div class="now">The notes have no entry of its own for the ${esc(name)} ${esc(label.toLowerCase())}.${from?` It's described in the line about <button class="ent" data-e="${esc(from)}">${esc(from)}</button>${fromAsc&&lc(from)!==lc(fromAsc)?` (${esc(fromAsc)} ascendancy node)`:""}.`:""} Everything the notes say about it is below.</div>
+  ${as==="skill"||as==="support"?cardHTML(name,"g"):""}
   <div class="bacts">${from?`<button class="btn sm" data-e="${esc(from)}">Open ${esc(from)}</button>`:""}<button class="btn sm" data-topic="${esc(name)}">Topic overview</button><a class="btn sm" href="${poeLink(name)}" target="_blank" rel="noopener">poe2db ↗</a></div>
   <h3 class="mini">Lines that name it · ${ids.length}</h3>${ids.map(i=>lineHTML(E[i],[lc(name)])).join("")}`,back);
 }
@@ -938,16 +1117,16 @@ function renderSources(){
 }
 
 /* ---------- router & events ---------- */
-const VIEWS=["notes","new","topic","compare","asc","builds","sources"];
+const VIEWS=["start","notes","new","topic","compare","asc","builds","sources"];
 function render(){
  const h=location.hash.slice(1),hv=h.split("/")[0];
  if(hv==="topic"){const t=decodeURIComponent(h.slice(6));if(lc(t)!==lc(S.topic)){S.topic=t;S.tx=new Set()}}
- const v=VIEWS.includes(hv)?hv:"notes";S.view=v;
+ const v=VIEWS.includes(hv)?hv:"start";S.view=v;
  $$(".view").forEach(s=>s.hidden=s.id!=="v-"+v);
  $$("#tabs a").forEach(a=>a.setAttribute("aria-current",a.getAttribute("href")==="#"+v?"page":"false"));
  const ta=$('#tabs a[href^="#topic"]');if(ta)ta.setAttribute("href",S.topic?"#topic/"+encodeURIComponent(S.topic):"#topic"),ta.setAttribute("aria-current",v==="topic"?"page":"false");
  const bt=$('#tabs a[href="#builds"]');bt.innerHTML="Builds"+(ST.builds.length?`<span class="n">${ST.builds.length}</span>`:"");
- ({notes:renderNotes,new:renderNew,topic:renderTopic,compare:renderCompare,asc:renderAsc,builds:renderBuilds,sources:renderSources})[v]();
+ ({start:renderStart,notes:renderNotes,new:renderNew,topic:renderTopic,compare:renderCompare,asc:renderAsc,builds:renderBuilds,sources:renderSources})[v]();
 }
 let qT=0;
 $("#q").addEventListener("input",ev=>{clearTimeout(qT);qT=setTimeout(()=>{S.q=ev.target.value;S.limit=200;renderNotes()},140)});
@@ -966,6 +1145,7 @@ document.addEventListener("click",ev=>{
  if(el=c("#dback"))return dBack();
  if(el=c("[data-e]")){ev.preventDefault();return showD({e:el.dataset.e,as:el.dataset.as||"",src:el.dataset.src||""},!!c("#drawer"))}
  if(el=c("g.an"))return showD({node:[el.dataset.asc,el.dataset.node]},false);
+ if(el=c("[data-anode]")){const [a,id]=el.dataset.anode.split("|");return showD({node:[a,id]},false)}
  if(el=c("[data-topic]"))return goTopic(el.dataset.topic);
  if(el=c("[data-gotoasc]")){S.asc=el.dataset.gotoasc;saveUI();closeDrawer();if(location.hash==="#asc")render();else location.hash="#asc";return}
  if(el=c("[data-tx]")){const k=el.dataset.tx;S.tx.has(k)?S.tx.delete(k):S.tx.add(k);return renderTopic()}
@@ -985,6 +1165,10 @@ document.addEventListener("click",ev=>{
  if(el=c("[data-bid]")){S.bid=el.dataset.bid;saveUI();return renderBuilds()}
  if(el=c("[data-newb]")){newBuild();return render()}
  if(el=c("[data-pobopen]"))return pobDrawer();
+ if(el=c("[data-ideaex]")){S.idea=IDEA_EX[+el.dataset.ideaex];saveUI();return renderStart()}
+ if(el=c("#ideasave"))return saveIdea();
+ if(el=c("#ideaclear")){S.idea="";saveUI();renderStart();$("#idea")?.focus();return}
+ if(el=c("[data-focusgs]")){scrollTo(0,0);$("#gq").focus();return}
  if(el=c("#pobgo"))return pobImport();
  if(el=c("[data-tagrm]")){const [f,i]=el.dataset.tagrm.split("|");const b=ST.builds.find(x=>x.id===S.bid);b[f].splice(+i,1);queueSave();return renderBuilds()}
  if(el=c("#bshow")){S.bf=S.bid;S.cats.clear();S.kinds.clear();S.guess.clear();S.q="";$("#q").value="";saveUI();location.hash="#notes";return}
@@ -1051,6 +1235,7 @@ function acPick(input,name){
 document.addEventListener("input",ev=>{const t=ev.target;if(t.dataset&&t.dataset.addto)acRender(t);if(t.id==="gq")gsRender()});
 document.addEventListener("submit",ev=>{const f=ev.target;
  if(f.id==="tpform"){ev.preventDefault();goTopic($("#tpq").value)}
+ if(f.id==="ideaform"){ev.preventDefault();S.idea=$("#idea").value;saveUI();renderStart();$("#idea").focus()}
  if(f.id==="gsform"){ev.preventDefault();const v=$("#gq").value.trim();if(!v)return;gsPick(GS.act>=0?GS.act:0)}});
 $("#gq").addEventListener("keydown",ev=>{const ul=$("#gqlist");const open=!ul.hidden&&GS.items.length;
  if(ev.key==="ArrowDown"||ev.key==="ArrowUp"){if(!open){gsRender();return}ev.preventDefault();const n=GS.items.length;GS.act=ev.key==="ArrowDown"?(GS.act+1)%n:(GS.act<=0?n-1:GS.act-1);
@@ -1078,9 +1263,10 @@ document.addEventListener("keydown",ev=>{const t=ev.target;if(!(t.dataset&&t.dat
 /* ---------- boot ---------- */
 (async()=>{
  try{
-  const [n,l]=await Promise.all([fetch("data/notes.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}),fetch("data/asclayout.json").then(r=>r.ok?r.json():{}).catch(()=>({}))]);
+  const [n,l]=await Promise.all([fetch("data/notes.json?v="+DV).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}),fetch("data/asclayout.json?v="+DV).then(r=>r.ok?r.json():{}).catch(()=>({}))]);
   D=n;LAY=l;prep();$("#loading").remove();renderHead();render();
   loadTree().then(t=>{indexTree(t);acPool.p=null});
+  loadCards().then(()=>{if(DCUR&&!$("#drawer").hidden&&$("#cardwait"))drawD(DCUR)});
  }catch(err){$("#loading").textContent="The patch notes data didn't load. Reload the page to try again.";$("#banner").textContent="Data failed to load."}
  initDb();
 })();
