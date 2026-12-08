@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PoE2 1.0 League Planner</title>
+<title>Super Sort Of Official FNFK Patch Notes Viewer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -71,16 +71,21 @@ main .wrap{padding-block:24px 80px}
  <div class="wrap">
   <div class="top">
    <div>
-    <h1>PoE2 1.0 League Planner</h1>
+    <h1>Super Sort Of Official FNFK Patch Notes Viewer</h1>
     <p class="sub">Every 1.0 patch note line, searchable and filed by what it touches. Compare changes side by side and see what each of your builds gains or loses.</p>
    </div>
    <div class="stats" id="stats"></div>
   </div>
   <div class="banner" id="banner" role="note">Loading patch notes…</div>
+  <form class="gs acw" id="gsform" role="search">
+   <label class="sr" for="gq">Search everything</label>
+   <input type="search" id="gq" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="gqlist" placeholder="Search everything: a skill, unique, passive, ascendancy, or a mechanic like Skill Speed" autocomplete="off" spellcheck="false">
+   <ul class="ac" id="gqlist" role="listbox" aria-label="Search results" hidden></ul>
+  </form>
  </div>
 </header>
 <nav class="tabs" aria-label="Views"><div class="wrap" id="tabs">
- <a href="#notes">Patch notes</a><a href="#new">What's new</a><a href="#compare">Compare</a><a href="#asc">Ascendancies</a><a href="#builds">Builds</a><a href="#sources">Sources</a>
+ <a href="#notes">Patch notes</a><a href="#new">What's new</a><a href="#topic">Topics</a><a href="#compare">Compare</a><a href="#asc">Ascendancies</a><a href="#builds">Builds</a><a href="#sources">Sources</a>
 </div></nav>
 
 <style>
@@ -197,6 +202,33 @@ mark{background:var(--brass-soft);color:inherit;border-radius:3px;padding:0 1px}
  .cl{font-size:14.5px;border-top:1px solid var(--line);padding-top:8px;display:grid;gap:4px}
  .cl .lh{gap:5px}
  </style>
+ <style>
+ .gs{margin-top:14px;max-width:760px}
+ .gs .ac{max-height:420px}
+ .gs .ac li .grp{font-size:12px;color:var(--muted);font-weight:600;min-height:0;padding:8px 10px 2px;cursor:default}
+ .ac li.hd{min-height:26px;padding:8px 10px 2px;font-size:12px;font-weight:600;color:var(--muted);cursor:default;background:none!important}
+ .tp{display:grid;gap:16px}
+ .tpin{display:flex;gap:8px;max-width:560px}
+ .tgrid{display:flex;flex-wrap:wrap;gap:6px}
+ .tsum{font-size:16px;max-width:76ch;line-height:1.55}
+ .tsum p+p{margin-top:8px}
+ .tcols{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+ table.nt td.src{width:42%}
+ table.nt td .why{display:block;font-size:13px;color:var(--muted)}
+ .rel{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+ .rlist2{display:grid;gap:8px}
+ .rlist2>div{display:flex;gap:8px;align-items:baseline;font-size:15px}
+ .wl{font:inherit;border:0;background:none;padding:0;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:2px}
+ .wl:hover{color:var(--accent)}
+ .tg .tgn{font:inherit;border:0;background:none;padding:0;width:auto;height:auto;border-radius:0;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:transparent}
+ .tg .tgn:hover{text-decoration-color:currentColor}
+ .ent.pl{font-weight:inherit}
+ .now ul{margin:4px 0 0;padding-left:18px}
+ </style>
+ <section id="v-topic" class="view" hidden>
+  <div class="vh"><h2>Topics</h2><p>Pick a mechanic or stat to see every 1.0 line that touches it: sources added and lost, numbers that moved, and an automatic read of whether scaling it got better or worse.</p></div>
+  <div class="tp" id="topicbody"></div>
+ </section>
  <section id="v-compare" class="view" hidden>
   <div class="vh"><h2>Compare</h2><p>Put up to three things side by side: skills, uniques, ascendancies, weapon groups, or any word. Each column collects every line about it, with the before → after numbers in a table.</p></div>
   <div class="cmpbar">
@@ -324,14 +356,14 @@ const lc=s=>String(s||"").toLowerCase();
 const CATS={new:"New content",ascendancy:"Ascendancies",passives:"Passive tree",skills:"Skills",supports:"Support gems",uniques:"Uniques",items:"Items and bases",league:"League",endgame:"Endgame",general:"General",campaign:"Campaign",monsters:"Monsters",ui:"UI and cosmetics",fixes:"Bug fixes"};
 const KINDS={new:"New",removed:"Removed",reworked:"Reworked",renamed:"Renamed",changed:"Changed",fix:"Fix",note:"Note"};
 const GUESS={buff:"Likely buff",nerf:"Likely nerf",mixed:"Mixed"};
-const TYPES={skill:"Skill",support:"Support gem",lineage:"Lineage support",unique:"Unique",node:"Ascendancy node",passive:"Passive",keystone:"Keystone",notable:"Notable",base:"Base or item",weapon:"Weapon type",other:"Other"};
+const TYPES={ascendancy:"Ascendancy",class:"Class",skill:"Skill",support:"Support gem",lineage:"Lineage support",unique:"Unique",node:"Ascendancy node",passive:"Passive",keystone:"Keystone",notable:"Notable",base:"Base or item",weapon:"Weapon type",other:"Other"};
 const WEAPONS=[["Daggers",["dagger"]],["Swords",["sword"]],["Traps",["trap"]],["One-Handed Maces",["one-handed mace","one hand mace"],"One-Handed Maces"],["Two-Handed Maces",["two-handed mace","two hand mace"],"Two-Handed Maces"],["Maces",["mace"]],["Spears",["spear"],"Spears"],["Quarterstaves",["quarterstaff","quarterstaves"],"Quarterstaves"],["Crossbows",["crossbow"],"Crossbows"],["Bows",["bow"]],["Wands",["wand"]],["Staves",["staff","staves"]],["Sceptres",["sceptre","scepter"]],["Talismans",["talisman"]],["Shields",["shield"]],["Bucklers",["buckler"]],["Foci",["focus","foci"]]];
 const WMAP=new Map(WEAPONS.map(w=>[lc(w[0]),{n:w[0],re:new RegExp("\\b(?:"+w[1].map(rx).join("|")+")(?:e?s)?\\b"),g:w[2]||""}]));
 const CLASSES={Warrior:["Titan","Warbringer","Smith of Kitava"],Ranger:["Deadeye","Pathfinder"],Huntress:["Amazon","Ritualist","Spirit Walker"],Mercenary:["Tactician","Witchhunter","Gemling Legionnaire"],Monk:["Invoker","Acolyte of Chayula","Martial Artist"],Sorceress:["Stormweaver","Chronomancer","Disciple of Varashta"],Witch:["Infernalist","Blood Mage","Lich"],Druid:["Oracle","Shaman"],Duelist:["Knight","Weaponmaster"],Shadow:["Assassin","Stalker"]};
 const FIELDS=[["skills","Skills","skill"],["supports","Support gems","support"],["uniques","Uniques","unique"],["weapons","Weapon types and base items","weapon"],["passives","Passives, keystones and ascendancy nodes","node"],["keywords","Mechanics and keywords","other"]];
 
 let D=null,E=[],X=[],XI=new Map(),LAY={};
-const S={view:"notes",q:"",cats:new Set(),kinds:new Set(),guess:new Set(),star:false,bf:"",limit:200,cmp:[],asc:"",bid:"",nq:""};
+const S={topic:"",tx:new Set(),view:"notes",q:"",cats:new Set(),kinds:new Set(),guess:new Set(),star:false,bf:"",limit:200,cmp:[],asc:"",bid:"",nq:""};
 try{const p=JSON.parse(localStorage.getItem("pp-ui")||"null");if(p){S.cats=new Set(p.cats||[]);S.kinds=new Set(p.kinds||[]);S.guess=new Set(p.guess||[]);S.cmp=p.cmp||[];S.asc=p.asc||"";S.bid=p.bid||""}}catch(e){}
 const saveUI=()=>{try{localStorage.setItem("pp-ui",JSON.stringify({cats:[...S.cats],kinds:[...S.kinds],guess:[...S.guess],cmp:S.cmp,asc:S.asc,bid:S.bid}))}catch(e){}};
 
@@ -367,6 +399,10 @@ function prep(){
  E=D.entries;X=D.entities;
  E.forEach((e,i)=>{e.id=i;e.key=hash(e.t);e.hay=lc(strip([e.t,...(e.x||[]),e.b||"",e.bb||"",D.secs[e.s]].join(" ")));e.sec=D.secs[e.s]});
  X.forEach(x=>{XI.set(lc(x.n),x);(x.al||[]).forEach(a=>{if(!XI.has(lc(a)))XI.set(lc(a),x)})});
+ /* names of skills, supports, uniques and passives also become links where a line mentions them without bold */
+ const LINKABLE=new Set(["skill","support","lineage","unique","keystone","notable","node","passive"]);
+ const plain=X.filter(x=>LINKABLE.has(x.ty)&&x.n.length>=5&&/^[A-Z]/.test(x.n)&&!/[*()]/.test(x.n)).map(x=>x.n).sort((a,b)=>b.length-a.length);
+ PLAIN=plain.length?new RegExp("(^|[^\\w'’])("+plain.map(rx).join("|")+")(?![\\w'’])","g"):null;
  const ascs=[...new Set(E.filter(e=>e.c==="ascendancy").map(e=>e.b))];
  const groups=[...new Set(E.filter(e=>e.bb).map(e=>e.bb))];
  const opts=[...X.filter(x=>x.so).map(x=>x.n),...ascs,...groups,...Object.keys(CLASSES)];
@@ -391,24 +427,41 @@ function linesFor(term){
 /* ---------- rendering helpers ---------- */
 function hl(s,terms){let h=esc(s);if(!terms.length)return h;
  terms.forEach(t=>{const et=esc(t);h=h.replace(new RegExp("(^|>)([^<]*)","g"),(m,a,b)=>a+b.replace(new RegExp(rx(et),"gi"),x=>`<mark>${x}</mark>`))});return h}
-function fmt(text,terms=[]){
- return String(text).split(/(\*\*[^*]+\*\*|\*\([^)]*\)\*)/).map(seg=>{
-  if(/^\*\*[^*]+\*\*$/.test(seg)){const n=seg.slice(2,-2);return `<button class="ent" data-e="${esc(n)}">${hl(n,terms)}</button>`}
+/* A bold name followed by "skill", "buff"… may mean a different thing than the entity of the same name
+   (Pyromantic Pact the node grants Pyromantic Pact the skill). Such links carry data-as so they open that sense. */
+const SENSES=[[/^\s+skill gems?\b/i,"skill"],[/^\s+skills?\b/i,"skill"],[/^\s+support(?: gem)?s?\b/i,"support"],[/^\s+buffs?\b/i,"buff"],[/^\s+debuffs?\b/i,"debuff"],[/^\s+auras?\b/i,"aura"],[/^\s+curses?\b/i,"curse"]];
+const SENSE_LABEL={skill:"Skill",support:"Support gem",buff:"Buff",debuff:"Debuff",aura:"Aura",curse:"Curse",granted:"Granted effect"};
+const SENSE_OF_TY={skill:"skill",support:"support",lineage:"support"};
+let PLAIN=null;
+function plainLinks(s,terms){
+ if(!PLAIN)return hl(s,terms);
+ let out="",last=0;s.replace(PLAIN,(m,pre,name,off)=>{const at=off+pre.length;out+=hl(s.slice(last,at),terms)+`<button class="ent pl" data-e="${esc(name)}">${hl(name,terms)}</button>`;last=at+name.length;return m});
+ return out+hl(s.slice(last),terms);
+}
+function fmt(text,terms=[],e=null){
+ const segs=String(text).split(/(\*\*[^*]+\*\*|\*\([^)]*\)\*)/);const seen={};
+ return segs.map((seg,i)=>{
+  if(/^\*\*[^*]+\*\*$/.test(seg)){const n=seg.slice(2,-2);const k=lc(n);seen[k]=(seen[k]||0)+1;
+   const next=segs[i+1]||"";let as="";for(const [re,s] of SENSES)if(re.test(next)){as=s;break}
+   const x=entOf(n);const own=x?SENSE_OF_TY[x.ty]||x.ty:"";
+   if(as&&as===own)as="";
+   if(!as&&e&&seen[k]>1&&e.j&&lc(e.j)===k)as="granted";
+   return `<button class="ent" data-e="${esc(n)}"${as?` data-as="${as}"`:""}${as&&e?` data-src="${e.id}"`:""}>${hl(n,terms)}</button>`}
   if(/^\*\([^)]*\)\*$/.test(seg))return `<span class="it">(${esc(seg.slice(2,-2))})</span>`;
-  return hl(seg,terms).replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s.,;:)]|$)/g,"$1<i>$2</i>");
+  return seg.split(/((?:^|(?<=[\s(]))\*[^*\s][^*]*?\*(?=[\s.,;:)]|$))/).map(p=>/^\*[^*\s][^*]*?\*$/.test(p)?`<i>${hl(p.slice(1,-1),terms)}</i>`:plainLinks(p,terms)).join("");
  }).join("");
 }
 function numChips(e){if(!e.p)return"";const c=e.p.filter(p=>p[2]);if(!c.length)return"";
  return `<div class="nums">${c.map(p=>`<span class="nc ${p[2]?"n-"+p[2]:""}"><s>${esc(p[0])}</s> → <b>${esc(p[1])}</b></span>`).join("")}</div>`}
-function where(e){return [CATS[e.c]||e.sec,e.b,e.bb].filter(Boolean).map(esc).join(" › ")}
+function where(e){return [esc(CATS[e.c]||e.sec),...[e.b,e.bb].filter(Boolean).map(n=>`<button class="wl" data-e="${esc(n.split(" — ")[0])}">${esc(n)}</button>`)].join(" › ")}
 function lineHTML(e,terms=[],compact=false){
  const st=ST.stars.has(e.key);
  return `<article class="ln${st?" starred":""}" data-id="${e.id}">
   <div class="lh"><span class="kb k-${e.k}">${KINDS[e.k]||e.k}</span>${e.g?`<span class="gb g-${e.g}" title="Guessed from the before and after numbers. Check the line.">${GUESS[e.g]}</span>`:""}<span class="where">${compact?"":where(e)}</span>
   <button class="ib star" data-star="${e.id}" aria-pressed="${st}" aria-label="${st?"Unstar":"Star"} this line" title="Star">★</button>
   <button class="ib" data-addline="${e.id}" aria-label="Add to a build" title="Add to a build">＋</button></div>
-  <p class="lt">${fmt(e.t,terms)}</p>
-  ${e.x?`<ul class="kids">${e.x.map(k=>`<li>${fmt(k,terms)}</li>`).join("")}</ul>`:""}
+  <p class="lt">${fmt(e.t,terms,e)}</p>
+  ${e.x?`<ul class="kids">${e.x.map(k=>`<li>${fmt(k,terms,e)}</li>`).join("")}</ul>`:""}
   ${numChips(e)}
  </article>`;
 }
@@ -458,7 +511,7 @@ function renderNotes(){
  buildSet=S.bf?impactSet(ST.builds.find(x=>x.id===S.bf)):null;
  renderFilters();
  const t=terms();const hits=E.filter(e=>match(e));
- $("#rescount").innerHTML=`<b>${hits.length}</b> of ${E.length} lines`;
+ $("#rescount").innerHTML=`<b>${hits.length}</b> of ${E.length} lines`+(S.q.trim()?` · <button class="wl" data-topic="${esc(S.q.trim())}">Topic overview for “${esc(S.q.trim())}”</button>`:"");
  const act=[...[...S.cats].map(v=>["cats",v,CATS[v]]),...[...S.kinds].map(v=>["kinds",v,KINDS[v]]),...[...S.guess].map(v=>["guess",v,GUESS[v]])];
  if(S.star)act.push(["star","1","Starred"]);if(S.bf)act.push(["bf","1","Build: "+((ST.builds.find(x=>x.id===S.bf)||{}).name||"")]);
  $("#activef").innerHTML=act.map(([k,v,l])=>`<button class="chip" data-rm="${k}" data-v="${esc(v)}" aria-pressed="true">${esc(l)} ✕</button>`).join("");
@@ -479,7 +532,7 @@ function renderNew(){
  const f=lc(S.nq);const ok=n=>!f||lc(n).includes(f);
  const pick=(pred)=>E.filter(pred);
  const block=(title,names,wide)=>{names=[...new Set(names)].filter(ok);if(!names.length)return"";return `<div class="card${wide?" wide":""}"><h3>${title}<span class="c">${names.length}</span></h3><div class="names">${names.sort((a,b)=>a.localeCompare(b)).map(nameBtn).join("")}</div></div>`};
- const lines=(title,es)=>{es=es.filter(e=>!f||e.hay.includes(f));if(!es.length)return"";return `<div class="card wide"><h3>${title}<span class="c">${es.length}</span></h3><div class="rlist">${es.map(e=>`<div><span class="kb k-${e.k}">${KINDS[e.k]}</span><span>${fmt(e.t)}</span></div>`).join("")}</div></div>`};
+ const lines=(title,es)=>{es=es.filter(e=>!f||e.hay.includes(f));if(!es.length)return"";return `<div class="card wide"><h3>${title}<span class="c">${es.length}</span></h3><div class="rlist">${es.map(e=>`<div><span class="kb k-${e.k}">${KINDS[e.k]}</span><span>${fmt(e.t,[],e)}</span></div>`).join("")}</div></div>`};
  const top=pick(e=>e.c==="new"&&!e.j&&e.k==="new");
  $("#newgrid").innerHTML=[
   lines("Classes, ascendancies, bases and features",top),
@@ -507,13 +560,127 @@ function renderCompare(){
   const L=linesFor(term),x=entOf(term),ids=[...L.subj,...L.ment];
   const nums=ids.flatMap(i=>(E[i].p||[]).filter(p=>p[2]).map(p=>[i,p]));
   return `<div class="col">
-   <div class="colh"><div><h3>${esc(x?x.n:term)}</h3><div class="meta">${x&&x.ty?`<span class="mini">${TYPES[x.ty]||x.ty}</span>`:""}${x&&x.st?`<span class="kb k-${x.st}">${KINDS[x.st]}</span>`:""}<span class="mini">${L.subj.length} about it · ${L.ment.length} mention it</span></div></div><button class="ib" data-cmprm="${ci}" aria-label="Remove ${esc(term)} from comparison">✕</button></div>
+   <div class="colh"><div><h3><button class="ent" data-e="${esc(x?x.n:term)}">${esc(x?x.n:term)}</button></h3><div class="meta">${x&&x.ty?`<span class="mini">${TYPES[x.ty]||x.ty}</span>`:""}${x&&x.st?`<span class="kb k-${x.st}">${KINDS[x.st]}</span>`:""}<span class="mini">${L.subj.length} about it · ${L.ment.length} mention it</span></div></div><button class="ib" data-cmprm="${ci}" aria-label="Remove ${esc(term)} from comparison">✕</button></div>
    ${ids.length?tallyHTML(ids):`<p class="mini">No line in the notes mentions this.</p>`}
-   ${nums.length?`<table class="nt"><tbody>${nums.slice(0,24).map(([i,p])=>`<tr><td>${esc(strip(E[i].j||E[i].t).slice(0,60))}</td><td class="v"><s>${esc(p[0])}</s> → <b>${esc(p[1])}</b></td></tr>`).join("")}</tbody></table>`:""}
+   ${nums.length?`<table class="nt"><tbody>${nums.slice(0,24).map(([i,p])=>`<tr><td>${E[i].j?`<button class="ent" data-e="${esc(E[i].j)}">${esc(E[i].j)}</button>`:esc(strip(E[i].t).slice(0,60))}</td><td class="v"><s>${esc(p[0])}</s> → <b>${esc(p[1])}</b></td></tr>`).join("")}</tbody></table>`:""}
    ${L.subj.slice(0,30).map(i=>`<div class="cl">${lineHTML(E[i],[lc(term)],false)}</div>`).join("")}
    ${L.ment.length?`<details><summary class="mini" style="cursor:pointer;min-height:36px">${L.ment.length} other lines mention it</summary>${L.ment.slice(0,40).map(i=>`<div class="cl">${lineHTML(E[i],[lc(term)],false)}</div>`).join("")}</details>`:""}
   </div>`}).join("");
 }
+
+/* ---------- topics: one stat or mechanic across every line ---------- */
+const RELATED={"skill speed":["Attack Speed","Cast Speed"],"attack speed":["Skill Speed"],"cast speed":["Skill Speed"],
+ "crit":["Critical Hit Chance","Critical Damage Bonus"],"critical":["Critical Hit Chance","Critical Damage Bonus"],"critical hit chance":["Critical Damage Bonus"],"critical damage bonus":["Critical Hit Chance"],
+ "armour":["Physical Damage Reduction","Broken Armour"],"evasion":["Deflect","Deflection"],"deflect":["Evasion"],"energy shield":["Recharge"],
+ "minion":["Companion","Spectre","Reviv"],"companion":["Minion"],"totem":["Ballista"],"ignite":["Burning","Fire Damage"],"bleed":["Bleeding"],"poison":["Chaos Damage"],
+ "shock":["Electrocute","Lightning Damage"],"electrocute":["Shock"],"freeze":["Chill","Cold Damage"],"chill":["Freeze"],"spirit":["Reservation","Persistent"],
+ "mana":["High Mana","Full Mana","Low Mana","Mana Cost"],"life":["Low Life","Full Life","Life Regeneration","Life Leech"],"flask":["Charm"],"charm":["Flask"],
+ "block":["Shield","Buckler","Parry"],"stun":["Heavy Stun","Daze"],"projectile":["Projectile Speed","Chain","Pierce","Fork"],"cooldown":["Cooldown Recovery"],
+ "leech":["Life Leech","Mana Leech"],"charges":["Endurance Charge","Frenzy Charge","Power Charge"],"endurance charge":["Charges"],"frenzy charge":["Charges"],"power charge":["Charges"]};
+const TOPICS=["Skill Speed","Attack Speed","Cast Speed","Critical","Armour","Evasion","Deflect","Energy Shield","Block","Life","Mana","Spirit","Minion","Companion","Totem","Projectile","Area of Effect","Cooldown","Ignite","Shock","Electrocute","Freeze","Chill","Bleed","Poison","Stun","Endurance Charge","Frenzy Charge","Power Charge","Rage","Flask","Charm","Leech","Penetrat","Exposure","Curse","Herald","Shapeshift","Grenade","Combo","Infernal Flame"];
+const txtOf=e=>e.txt||(e.txt=lc(strip([e.t,...(e.x||[])].join(" "))));
+const termRe=t=>new RegExp("(^|[^a-z0-9])"+rx(lc(t).trim()).replace(/\s+/g,"\\s+"));
+const anyRe=ts=>new RegExp(ts.map(t=>"(?:^|[^a-z0-9])"+rx(lc(t).trim()).replace(/\s+/g,"\\s+")).join("|"));
+function topicIds(ts){const re=anyRe(ts);return E.filter(e=>re.test(txtOf(e))).map(e=>e.id)}
+const INVERSE=/\b(reduced|less|cost|costs|cooldown|requirement|reservation|penalty)\b/;
+function analyze(e,re){
+ const s=strip([e.t,...(e.x||[])].join(" "));const l=lc(s);const r={gain:false,lost:false,pen:false,nums:[]};
+ const cut=c=>{let i=-1,len=0;[[";",1],[". ",2],[" and ",5],[", ",2]].forEach(([b,n])=>{const j=c.lastIndexOf(b);if(j>i){i=j;len=n}});return i<0?c:c.slice(i+len)};
+ let prev=0,pi=0;const used=new Set();
+ for(const m of s.matchAll(/\(previously ([^)]*)\)/gi)){
+  const chunk=cut(s.slice(prev,m.index));prev=m.index+m[0].length;
+  const before=m[1].trim();
+  if(!re.test(lc(chunk))){if(re.test(lc(before)))r.lost=true;continue}const nums=chunk.match(/[-+]?\d+(?:\.\d+)?%?/g);const after=nums?nums[nums.length-1]:"";
+  let g="";const p=(e.p||[]).findIndex((q,k)=>!used.has(k)&&q[0]===before);if(p>=0){used.add(p);g=e.p[p][3]||""}
+  if(!g&&after){const a=parseFloat(after),b=parseFloat(before);if(!isNaN(a)&&!isNaN(b)&&a!==b){g=(a>b)!==INVERSE.test(lc(chunk))?"buff":"nerf"}}
+  r.nums.push({before,after,g,clause:chunk.trim()});
+ }
+ for(const m of l.matchAll(/no longer ([^.;()]*)/g))if(re.test(m[1])){if(INVERSE.test(m[1]))r.pen=true;else r.lost=true}
+ for(const m of l.matchAll(/\bremoved ([^.;()]*)/g))if(re.test(m[1])){if(INVERSE.test(m[1]))r.pen=true;else r.lost=true}
+ for(const m of l.matchAll(/\bnow (?:also )?(?:grants?|gains?|has|have|gives?|deals?)\b([^.;(]*)/g)){
+  if(!re.test(m[1]))continue;if(l.slice(m.index+m[0].length).trimStart().startsWith("(previously"))continue;
+  if(!/^\s*\d/.test(m[1])||!r.nums.length)r.gain=true}
+ if(e.k==="new")r.gain=true;
+ if(e.k==="removed"&&re.test(lc(e.t)))r.lost=true;
+ return r;
+}
+function goTopic(t){t=String(t||"").trim();if(!t)return;closeDrawer();const h="#topic/"+encodeURIComponent(t);if(location.hash===h)render();else location.hash=h}
+function renderTopic(){
+ const body=$("#topicbody");
+ const form=`<form class="tpin" id="tpform"><label class="sr" for="tpq">Topic</label><input type="search" id="tpq" list="entlist" value="${esc(S.topic)}" placeholder="A stat or mechanic: Skill Speed, Ignite, Armour…" autocomplete="off"><button class="btn pri" type="submit">Show</button></form>`;
+ const sugg=TOPICS.map(t=>[t,topicIds([t]).length]).filter(x=>x[1]>1);
+ const suggHTML=`<div class="tgrid">${sugg.map(([t,n])=>`<button class="chip" data-topic="${esc(t)}" aria-pressed="${lc(t)===lc(S.topic)}">${esc(t)}<span class="c">${n}</span></button>`).join("")}</div>`;
+ if(!S.topic){body.innerHTML=form+`<div class="card"><h3>Popular topics</h3>${suggHTML}</div>`;return}
+ const base=S.topic;const rel=(RELATED[lc(base)]||[]).filter(r=>lc(r)!==lc(base));
+ const ts=[base,...rel.filter(r=>S.tx.has(r))];const re=anyRe(ts);const ids=topicIds(ts);
+ const x=entOf(base);
+ const relHTML=rel.length?`<div class="rel"><span class="mini">Also include:</span>${rel.map(r=>`<button class="chip" data-tx="${esc(r)}" aria-pressed="${S.tx.has(r)}">${esc(r)}<span class="c">${topicIds([r]).length}</span></button>`).join("")}</div>`:"";
+ if(!ids.length){body.innerHTML=form+relHTML+`<div class="empty">No line mentions “${esc(base)}”. Try a shorter word, like “crit” instead of “critical strike chance”.</div><div class="card"><h3>Popular topics</h3>${suggHTML}</div>`;return}
+ const A=new Map(ids.map(i=>[i,analyze(E[i],re)]));
+ const gain=ids.filter(i=>A.get(i).gain),lost=ids.filter(i=>A.get(i).lost),pen=ids.filter(i=>A.get(i).pen);
+ const nums=ids.flatMap(i=>A.get(i).nums.map(n=>[i,n]));const nb=nums.filter(([,n])=>n.g==="buff").length,nn=nums.filter(([,n])=>n.g==="nerf").length;
+ const byCat={};ids.forEach(i=>{const c=E[i].c;(byCat[c]=byCat[c]||[]).push(i)});
+ const cats=Object.entries(byCat).sort((a,b)=>b[1].length-a[1].length);
+ const up=nb+gain.length+pen.length,down=nn+lost.length;
+ const verdict=up+down<3?"Too few clear changes to call a direction.":
+  up>=down*1.5?"Leans better. More sources were added or raised than cut or lowered.":
+  down>=up*1.5?"Leans worse. More sources were cut or lowered than added or raised.":"Mixed. Gains and cuts roughly balance out.";
+ const plural=(n,a,b)=>`${n} ${n===1?a:b||a+"s"}`;
+ const label=ts.map(t=>`“${esc(t)}”`).join(", ");
+ const topAreas=cats.slice(0,3).map(([c,l])=>`${esc(CATS[c]||c).toLowerCase()} (${l.length})`).join(", ");
+ const row=i=>{const e=E[i];return `<div><span class="kb k-${e.k}">${KINDS[e.k]}</span><span>${fmt(e.t,ts.map(lc),e)}</span></div>`};
+ const src=e=>e.j?`<button class="ent" data-e="${esc(e.j)}">${esc(e.j)}</button>`:`<span>${where(e)}</span>`;
+ const mine=ST.builds.map(b=>[b,[...impactSet(b)].filter(i=>A.has(i)).length]).filter(x=>x[1]);
+ body.innerHTML=form+relHTML+`
+  <div class="sum">${[[ids.length,"lines"],[gain.length,"add or grant it"],[lost.length,"take it away"],[nb,"numbers up"],[nn,"numbers down"]].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("")}</div>
+  <div class="card tsum"><h3>Overview${x?` <button class="btn sm" data-e="${esc(x.n)}">Open ${esc(x.n)}</button>`:""}</h3>
+   <p>1.0 touches ${label} in ${plural(ids.length,"line")}, mostly in ${topAreas}.</p>
+   <p>${plural(gain.length,"line adds","lines add")} it to something, as a new skill, unique or passive or a new grant on an existing one. ${plural(lost.length,"line takes","lines take")} it away${pen.length?`, and ${plural(pen.length,"line removes","lines remove")} a penalty to it`:""}. Of ${plural(nums.length,"number change")} to it, ${nb} look like buffs and ${nn} like nerfs.</p>
+   <p><b>Automatic read:</b> ${verdict}</p>
+   <p class="mini">Counted from the notes' wording and before → after numbers, not from how much each source matters to a build. A 2% cut on a common passive and a removed keystone count the same. Read the lines before deciding.</p></div>
+  ${mine.length?`<div class="card"><h3>Your builds</h3><div class="chips">${mine.map(([b,n])=>`<button class="chip" data-gbid="${esc(b.id)}">${esc(b.name||"Untitled build")}<span class="c">${n} line${n===1?"":"s"}</span></button>`).join("")}</div></div>`:""}
+  ${nums.length?`<div class="card"><h3>Numbers that moved<span class="c">${nums.length}</span></h3><table class="nt"><tbody>${nums.sort((a,b)=>(a[1].g==="nerf")-(b[1].g==="nerf")).map(([i,n])=>`<tr><td class="src">${src(E[i])}<span class="why">${esc(n.clause.slice(0,90))}</span></td><td class="v"><s>${esc(n.before)}</s> → <b>${esc(n.after||"?")}</b><br>${n.g?`<span class="gb g-${n.g}">${GUESS[n.g]}</span>`:""}</td></tr>`).join("")}</tbody></table></div>`:""}
+  <div class="tcols">
+   ${gain.length?`<div class="card"><h3>Added or newly granted<span class="c">${gain.length}</span></h3><div class="rlist2">${gain.map(row).join("")}</div></div>`:""}
+   ${lost.length?`<div class="card"><h3>Taken away<span class="c">${lost.length}</span></h3><div class="rlist2">${lost.map(row).join("")}</div></div>`:""}
+   ${pen.length?`<div class="card"><h3>Penalties removed<span class="c">${pen.length}</span></h3><div class="rlist2">${pen.map(row).join("")}</div></div>`:""}
+  </div>
+  <div class="grp"><h3 class="mini">Every line, by area</h3>${cats.map(([c,l])=>`<details class="item"${ids.length<=12?" open":""}><summary><b>${esc(CATS[c]||c)}</b>&nbsp;<span class="mini">${l.length} line${l.length===1?"":"s"}</span></summary><div class="body">${tallyHTML(l)}${l.map(i=>lineHTML(E[i],ts.map(lc))).join("")}</div></details>`).join("")}</div>
+  <div class="card"><h3>Other topics</h3>${suggHTML}</div>`;
+}
+
+/* ---------- universal search ---------- */
+const GS={items:[],act:-1};
+function gsResults(q){
+ const t=lc(q).trim();if(!t)return[];
+ const out=[];acPool().forEach(p=>{let sc=-1;
+  if(p.k===t)sc=100;else if(p.k.startsWith(t))sc=80;else if(p.k.split(/[\s'\-\/]+/).some(w=>w.startsWith(t)))sc=60;else if(t.length>2&&p.k.includes(t))sc=40;
+  if(sc<0)return;if(p.st)sc+=5;out.push([sc-p.n.length/100,p])});
+ out.sort((a,b)=>b[0]-a[0]);
+ const n=topicIds([q]).length;
+ const items=[{kind:"topic",n:q.trim(),c:n}];
+ out.slice(0,9).forEach(([,p])=>items.push({kind:"e",n:p.n,ty:p.ty,st:p.st,as:p.as}));
+ ST.builds.filter(b=>lc(b.name).includes(t)).slice(0,3).forEach(b=>items.push({kind:"b",n:b.name||"Untitled build",id:b.id}));
+ return items;
+}
+function gsRender(){
+ const input=$("#gq"),ul=$("#gqlist");const q=input.value;GS.items=gsResults(q);GS.act=GS.items.length>1&&lc(GS.items[1].n)===lc(q.trim())?1:-1;
+ if(!GS.items.length){ul.hidden=true;input.setAttribute("aria-expanded","false");return}
+ const t=q.trim();const hlq=s=>hl(s,[t]);let lastKind="";
+ ul.innerHTML=GS.items.map((p,i)=>{let hd="";if(p.kind!==lastKind&&p.kind!=="topic"){hd=`<li class="hd" role="presentation">${p.kind==="b"?"Your builds":"Names"}</li>`}lastKind=p.kind;
+  const sel=`role="option" id="gq-${i}" data-gi="${i}" aria-selected="${i===GS.act}"`;
+  if(p.kind==="topic")return `<li ${sel}><span class="nm2">Topic overview for “${esc(t)}”</span><span class="ty">${p.c} line${p.c===1?"":"s"}</span></li>`;
+  if(p.kind==="b")return hd+`<li ${sel}><span class="nm2">${hlq(p.n)}</span><span class="ty">Build</span></li>`;
+  return hd+`<li ${sel}><span class="nm2">${hlq(p.n)}</span>${p.st?`<span class="kb k-${p.st}">${KINDS[p.st]}</span>`:""}<span class="ty">${esc(TYPES[p.ty]||p.ty||"")}${p.as?" · "+esc(p.as):""}</span></li>`}).join("");
+ ul.hidden=false;input.setAttribute("aria-expanded","true");
+ if(GS.act>=0)input.setAttribute("aria-activedescendant","gq-"+GS.act);else input.removeAttribute("aria-activedescendant");
+}
+function gsClose(){$("#gqlist").hidden=true;$("#gq").setAttribute("aria-expanded","false");$("#gq").removeAttribute("aria-activedescendant")}
+function gsPick(i){const p=GS.items[i];if(!p)return;const input=$("#gq");gsClose();input.blur();
+ if(p.kind==="topic"){input.value="";return goTopic(p.n)}
+ input.value="";
+ if(p.kind==="b"){S.bid=p.id;saveUI();if(location.hash==="#builds")render();else location.hash="#builds";return}
+ showD({e:p.n},false)}
 
 /* ---------- ascendancies ---------- */
 function ascList(){
@@ -563,7 +730,7 @@ function renderBuilds(){
    <label class="f full">Build name<input type="text" data-bf="name" value="${esc(cur.name)}"></label>
    <label class="f">Class<select data-bf="cls"><option value="">Choose</option>${Object.keys(CLASSES).map(c=>`<option ${c===cur.cls?"selected":""}>${c}</option>`).join("")}</select></label>
    <label class="f">Ascendancy<select data-bf="asc"><option value="">Choose</option>${ascOpts.map(a=>`<option ${a===cur.asc?"selected":""}>${esc(a)}</option>`).join("")}</select></label>
-   ${FIELDS.map(([f,l,ty])=>`<div class="f full"><label class="f" for="in-${f}">${l}</label><div class="acw"><input type="text" id="in-${f}" data-addto="${f}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac-${f}" placeholder="Start typing a name…" autocomplete="off" spellcheck="false"><ul class="ac" id="ac-${f}" role="listbox" aria-label="Suggestions for ${l}" hidden></ul></div><div class="tagbox">${(cur[f]||[]).map((t,i)=>{const s=termStatus(t);return `<span class="tg s-${s}" title="${s==="none"?"No line mentions this":KINDS[s]||"Mentioned"}">${esc(t)}<button data-tagrm="${f}|${i}" aria-label="Remove ${esc(t)}">✕</button></span>`}).join("")}</div></div>`).join("")}
+   ${FIELDS.map(([f,l,ty])=>`<div class="f full"><label class="f" for="in-${f}">${l}</label><div class="acw"><input type="text" id="in-${f}" data-addto="${f}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac-${f}" placeholder="Start typing a name…" autocomplete="off" spellcheck="false"><ul class="ac" id="ac-${f}" role="listbox" aria-label="Suggestions for ${l}" hidden></ul></div><div class="tagbox">${(cur[f]||[]).map((t,i)=>{const s=termStatus(t);return `<span class="tg s-${s}" title="${s==="none"?"No line mentions this":KINDS[s]||"Mentioned"}"><button class="tgn" data-e="${esc(t)}">${esc(t)}</button><button data-tagrm="${f}|${i}" aria-label="Remove ${esc(t)}">✕</button></span>`}).join("")}</div></div>`).join("")}
    <label class="f full">Notes<textarea data-bf="notes">${esc(cur.notes||"")}</textarea></label>
    <div class="bacts full"><button class="btn sm" id="bshow">Show these lines in Patch notes</button><button class="btn sm" id="bcopy">Copy build as text</button><button class="btn sm" id="bdel">Delete build</button></div>
   </div>
@@ -577,11 +744,11 @@ function impactHTML(b){
  const items=T.filter(([f,t])=>termStatus(t)!=="none");
  const kw=(b.keywords||[]);
  return `<div class="sum">${[[all.size,"lines touch this build"],[c.removed||0,"removed"],[c.reworked||0,"reworked"],[c.buff||0,"likely buffs"],[c.nerf||0,"likely nerfs"]].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("")}</div>
-  ${gone.length?`<div class="banner" role="note"><span aria-hidden="true">⚠</span><span><b>Check first:</b> ${gone.map(([f,t])=>`${esc(t)} (${KINDS[termStatus(t)].toLowerCase()})`).join(", ")}.</span></div>`:""}
+  ${gone.length?`<div class="banner" role="note"><span aria-hidden="true">⚠</span><span><b>Check first:</b> ${gone.map(([f,t])=>`<button class="ent" data-e="${esc(t)}">${esc(t)}</button> (${KINDS[termStatus(t)].toLowerCase()})`).join(", ")}.</span></div>`:""}
   ${items.map(([f,t])=>{const L=linesFor(t);const s=termStatus(t);const ids=f==="asc"?L.subj:[...L.subj,...L.ment];
-   const sl=f==="asc"?"changed":s;return `<details class="item"${f!=="asc"&&["removed","reworked"].includes(s)?" open":""}><summary><span class="kb k-${KINDS[sl]?sl:"changed"}">${f==="asc"?"Ascendancy":KINDS[s]||"Mentioned"}</span><b>${esc(t)}</b><span class="mini">${f==="asc"?"Ascendancy":FIELDS.find(x=>x[0]===f)[1].split(",")[0]} · ${ids.length} line${ids.length===1?"":"s"}</span></summary><div class="body">${ids.slice(0,30).map(i=>lineHTML(E[i],[lc(t)])).join("")}</div></details>`}).join("")}
-  ${none.length?`<div class="card"><h3>No line mentions these<span class="c">${none.length}</span></h3><p class="mini">Not listed doesn't mean unchanged: a translation may use another name, and GGG's own notes can add lines.</p><div class="nochg">${none.map(([f,t])=>`<span class="tg s-none">${esc(t)}</span>`).join("")}</div></div>`:""}
-  ${kw.length?kw.map(t=>{const L=linesFor(t);const ids=[...L.subj,...L.ment];return `<details class="item"><summary><span class="kb k-changed">Keyword</span><b>${esc(t)}</b><span class="mini">${ids.length} lines mention it</span></summary><div class="body">${ids.slice(0,40).map(i=>lineHTML(E[i],[lc(t)])).join("")||'<p class="mini">No line mentions it.</p>'}${ids.length>40?`<p class="mini">Showing 40 of ${ids.length}. Search for it in Patch notes to see all.</p>`:""}</div></details>`}).join(""):""}`;
+   const sl=f==="asc"?"changed":s;return `<details class="item"${f!=="asc"&&["removed","reworked"].includes(s)?" open":""}><summary><span class="kb k-${KINDS[sl]?sl:"changed"}">${f==="asc"?"Ascendancy":KINDS[s]||"Mentioned"}</span><b>${esc(t)}</b><span class="mini">${f==="asc"?"Ascendancy":FIELDS.find(x=>x[0]===f)[1].split(",")[0]} · ${ids.length} line${ids.length===1?"":"s"}</span></summary><div class="body"><div class="bacts"><button class="btn sm" data-e="${esc(t)}">Open ${esc(t)}</button><button class="btn sm" data-topic="${esc(t)}">Topic overview</button></div>${ids.slice(0,30).map(i=>lineHTML(E[i],[lc(t)])).join("")}</div></details>`}).join("")}
+  ${none.length?`<div class="card"><h3>No line mentions these<span class="c">${none.length}</span></h3><p class="mini">Not listed doesn't mean unchanged: a translation may use another name, and GGG's own notes can add lines.</p><div class="nochg">${none.map(([f,t])=>`<span class="tg s-none"><button class="tgn" data-e="${esc(t)}">${esc(t)}</button></span>`).join("")}</div></div>`:""}
+  ${kw.length?kw.map(t=>{const L=linesFor(t);const ids=[...L.subj,...L.ment];return `<details class="item"><summary><span class="kb k-changed">Keyword</span><b>${esc(t)}</b><span class="mini">${ids.length} lines mention it</span></summary><div class="body"><div class="bacts"><button class="btn sm" data-topic="${esc(t)}">Topic overview for ${esc(t)}</button></div>${ids.slice(0,40).map(i=>lineHTML(E[i],[lc(t)])).join("")||'<p class="mini">No line mentions it.</p>'}${ids.length>40?`<p class="mini">Showing 40 of ${ids.length}. Search for it in Patch notes to see all.</p>`:""}</div></details>`}).join(""):""}`;
 }
 function addTerm(b,f,raw){const parts=raw.split(",").map(s=>s.trim()).filter(Boolean);if(!parts.length)return;b[f]=b[f]||[];parts.forEach(p=>{const x=entOf(p);const n=x?x.n:p;if(!b[f].some(t=>lc(t)===lc(n)))b[f].push(n)});queueSave()}
 function fieldFor(name){const x=entOf(name);const ty=x&&x.ty;if(ty==="skill")return"skills";if(ty==="support"||ty==="lineage")return"supports";if(ty==="unique")return"uniques";if(["node","passive","keystone","notable"].includes(ty))return"passives";if(ty==="base"||WMAP.has(lc(name)))return"weapons";return"keywords"}
@@ -680,22 +847,56 @@ async function pobImport(){
 
 /* ---------- drawer & popover ---------- */
 let lastFocus=null;
-function openDrawer(html){lastFocus=document.activeElement;const d=$("#drawer");d.innerHTML=html;d.hidden=false;$("#scrim").hidden=false;d.focus()}
-function closeDrawer(){$("#drawer").hidden=true;$("#scrim").hidden=true;if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+/* drawer history: links inside the drawer open on top of what's there, with a Back button */
+let DCUR=null,DSTACK=[];
+function openDrawer(html,back){const d=$("#drawer");if(d.hidden)lastFocus=document.activeElement;
+ d.innerHTML=(back?`<button class="btn sm" id="dback" style="justify-self:start">← ${esc(back)}</button>`:"")+html;d.hidden=false;$("#scrim").hidden=false;d.scrollTop=0;d.focus()}
+function closeDrawer(){$("#drawer").hidden=true;$("#scrim").hidden=true;DCUR=null;DSTACK=[];if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+const dLabel=a=>a.node?((LAY[a.node[0]]||{n:[]}).n.find(z=>z[0]===a.node[1])||[,,,"Back"])[3]:a.e;
+function showD(a,push){if(push&&DCUR&&!$("#drawer").hidden)DSTACK.push(DCUR);else DSTACK=[];DCUR=a;drawD(a)}
+function drawD(a){const back=DSTACK.length?dLabel(DSTACK[DSTACK.length-1]):"";
+ if(a.node)nodeDrawer(a.node[0],a.node[1],back);else if(a.as)senseDrawer(a.e,a.as,a.src,back);else entityDrawer(a.e,"",back)}
+function dBack(){const a=DSTACK.pop();if(!a)return;DCUR=a;drawD(a)}
+/* passive names and pre-1.0 stats from Path of Building's tree */
+let TREEBY=new Map();
+function indexTree(t){TREEBY=new Map();Object.values((t&&t.n)||{}).forEach(n=>{const k=lc(n[0]);if(!TREEBY.has(k)||(n[3]||[]).length>(TREEBY.get(k)[3]||[]).length)TREEBY.set(k,n)})}
+const TREE_TY={k:"Keystone",n:"Notable",a:"Ascendancy notable"};
+function treeNow(name){const n=TREEBY.get(lc(name));if(!n)return"";
+ return `<div class="now"><span class="mini">Before 1.0 · ${TREE_TY[n[1]]||"Passive"}${n[2]?" · "+esc(n[2]):""} · from Path of Building</span>${(n[3]||[]).length?`<ul>${n[3].map(s=>`<li>${esc(s)}</li>`).join("")}</ul>`:"<br>—"}</div>`}
+const ALL_ASC=()=>Object.values(CLASSES).flat();
 function poeLink(n){const base=n.split(" / ")[0].replace(/['’]/g,"").replace(/\s+/g,"_");return "https://poe2db.tw/us/"+encodeURIComponent(base).replace(/%2C/g,",")}
-function entityDrawer(name,extraNow){
- const x=entOf(name);const n=x?x.n:name;const L=linesFor(n);
- openDrawer(`<div class="dh"><div><h2>${esc(n)}</h2><div class="meta">${x&&x.ty?`<span class="mini">${TYPES[x.ty]||x.ty}${x.as?" · "+esc(x.as):""}</span>`:""}${x&&x.st?`<span class="kb k-${x.st}">${KINDS[x.st]}</span>`:""}</div></div><button class="ib" id="dclose" aria-label="Close">✕</button></div>
+/* lines that print **name** in bold, and the other senses ("the X skill") the name is used in */
+function boldLines(n){const k="**"+lc(n)+"**";return E.filter(e=>[e.t,...(e.x||[])].some(t=>lc(t).includes(k))).map(e=>e.id)}
+function sensesOf(n,own){const out=new Map();const re=new RegExp("\\*\\*"+rx(n)+"\\*\\*([^*]{0,20})","gi");
+ boldLines(n).forEach(i=>{const e=E[i];[e.t,...(e.x||[])].forEach(t=>{for(const m of t.matchAll(re)){for(const [r,s] of SENSES)if(r.test(m[1])&&s!==own&&!out.has(s)){out.set(s,i);break}}})});
+ return [...out]}
+function entityDrawer(name,extraNow,back){
+ const x=entOf(name);const n=x?x.n:name;const L=linesFor(n);const tn=TREEBY.get(lc(n));
+ const isAsc=ALL_ASC().some(a=>lc(a)===lc(n));const isCls=Object.keys(CLASSES).some(c=>lc(c)===lc(n));
+ const ascOf=isAsc?ALL_ASC().find(a=>lc(a)===lc(n)):(x&&x.as)||(tn&&tn[2])||"";
+ const tyl=x&&x.ty?(TYPES[x.ty]||x.ty):isAsc?"Ascendancy":isCls?"Class":tn?TREE_TY[tn[1]]:"";
+ const other=sensesOf(n,x?SENSE_OF_TY[x.ty]||x.ty:"");
+ openDrawer(`<div class="dh"><div><h2>${esc(n)}</h2><div class="meta">${tyl?`<span class="mini">${esc(tyl)}${!isAsc&&ascOf?" · "+esc(ascOf):""}</span>`:""}${x&&x.st?`<span class="kb k-${x.st}">${KINDS[x.st]}</span>`:""}</div></div><button class="ib" id="dclose" aria-label="Close">✕</button></div>
   ${x&&x.al?`<p class="mini">Also written as: ${x.al.map(esc).join(" · ")}</p>`:""}
-  ${extraNow||""}
-  <div class="bacts"><button class="btn sm pri" data-addent="${esc(n)}">＋ Add to a build</button><button class="btn sm" data-cmpadd="${esc(n)}">Compare</button><a class="btn sm" href="${poeLink(n)}" target="_blank" rel="noopener">poe2db ↗</a></div>
+  ${other.length?`<p class="mini">The notes also use this name for ${other.map(([s,i])=>`<button class="wl" data-e="${esc(n)}" data-as="${s}" data-src="${i}">the ${esc(n)} ${SENSE_LABEL[s].toLowerCase()}</button>`).join(" and ")}.</p>`:""}
+  ${extraNow||treeNow(n)}
+  <div class="bacts"><button class="btn sm pri" data-addent="${esc(n)}">＋ Add to a build</button><button class="btn sm" data-cmpadd="${esc(n)}">Compare</button><button class="btn sm" data-topic="${esc(n)}">Topic overview</button>${ascOf?`<button class="btn sm" data-gotoasc="${esc(ascOf)}">${esc(ascOf)} tree</button>`:""}<a class="btn sm" href="${poeLink(n)}" target="_blank" rel="noopener">poe2db ↗</a></div>
   ${L.subj.length?`<h3 class="mini">About it · ${L.subj.length}</h3>${L.subj.map(i=>lineHTML(E[i],[lc(n)])).join("")}`:""}
-  ${L.ment.length?`<h3 class="mini">Mentioned in · ${L.ment.length}</h3>${L.ment.slice(0,40).map(i=>lineHTML(E[i],[lc(n)])).join("")}`:""}
-  ${!L.subj.length&&!L.ment.length?`<div class="empty">No line in the notes mentions ${esc(n)}.</div>`:""}
-  <p class="mini">poe2db pages for names new in 1.0 may not exist yet.</p>`);
+  ${L.ment.length?`<h3 class="mini">Mentioned in · ${L.ment.length}</h3>${L.ment.slice(0,40).map(i=>lineHTML(E[i],[lc(n)])).join("")}${L.ment.length>40?`<button class="btn sm" data-topic="${esc(n)}">See all ${L.ment.length} in the topic overview</button>`:""}`:""}
+  ${!L.subj.length&&!L.ment.length?`<div class="empty">No line in the notes mentions ${esc(n)}.${tn?" It's on the pre-1.0 tree, so it may be unchanged, or changed without a line.":""}</div>`:""}
+  <p class="mini">poe2db pages for names new in 1.0 may not exist yet.</p>`,back);
 }
-function nodeDrawer(asc,id){const n=(LAY[asc]||{n:[]}).n.find(z=>z[0]===id);if(!n)return;
- entityDrawer(n[3],`<div class="now"><span class="mini">Before 1.0 · ${n[4]==="start"?"Ascendancy start":n[4]==="notable"?"Notable":"Small passive"}</span><br>${n[5].length?n[5].map(esc).join("<br>"):"—"}</div>`)}
+function senseDrawer(name,as,src,back){
+ const e=src!==undefined&&src!==""&&E[+src]?E[+src]:null;const label=SENSE_LABEL[as]||"Effect";
+ const ids=boldLines(name);if(e){const j=ids.indexOf(e.id);if(j>0){ids.splice(j,1);ids.unshift(e.id)}}
+ const from=e?(e.j||e.b||""):"";const fromAsc=e&&e.c==="ascendancy"&&e.b?e.b:"";
+ openDrawer(`<div class="dh"><div><h2>${esc(name)}</h2><div class="meta"><span class="mini">${esc(label)}${fromAsc?" · from the "+esc(fromAsc)+" ascendancy":""}</span></div></div><button class="ib" id="dclose" aria-label="Close">✕</button></div>
+  <div class="now">The notes have no entry of its own for the ${esc(name)} ${esc(label.toLowerCase())}.${from?` It's described in the line about <button class="ent" data-e="${esc(from)}">${esc(from)}</button>${fromAsc&&lc(from)!==lc(fromAsc)?` (${esc(fromAsc)} ascendancy node)`:""}.`:""} Everything the notes say about it is below.</div>
+  <div class="bacts">${from?`<button class="btn sm" data-e="${esc(from)}">Open ${esc(from)}</button>`:""}<button class="btn sm" data-topic="${esc(name)}">Topic overview</button><a class="btn sm" href="${poeLink(name)}" target="_blank" rel="noopener">poe2db ↗</a></div>
+  <h3 class="mini">Lines that name it · ${ids.length}</h3>${ids.map(i=>lineHTML(E[i],[lc(name)])).join("")}`,back);
+}
+function nodeDrawer(asc,id,back){const n=(LAY[asc]||{n:[]}).n.find(z=>z[0]===id);if(!n)return;
+ entityDrawer(n[3],`<div class="now"><span class="mini">Before 1.0 · ${n[4]==="start"?"Ascendancy start":n[4]==="notable"?"Notable":"Small passive"}</span><br>${n[5].length?n[5].map(esc).join("<br>"):"—"}</div>`,back)}
 function openPop(anchor,items){const p=$("#pop");p.innerHTML=items.map((it,i)=>`<button role="menuitem" data-pi="${i}">${esc(it[0])}</button>`).join("");p.hidden=false;
  const r=anchor.getBoundingClientRect();const w=Math.min(320,innerWidth*.92);p.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+"px";p.style.top=Math.min(r.bottom+6,innerHeight-p.offsetHeight-8)+"px";
  p.onclick=ev=>{const b=ev.target.closest("[data-pi]");if(!b)return;p.hidden=true;items[+b.dataset.pi][1]()};p.querySelector("button")?.focus()}
@@ -731,13 +932,16 @@ function renderSources(){
 }
 
 /* ---------- router & events ---------- */
-const VIEWS=["notes","new","compare","asc","builds","sources"];
+const VIEWS=["notes","new","topic","compare","asc","builds","sources"];
 function render(){
- const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"notes";S.view=v;
+ const h=location.hash.slice(1),hv=h.split("/")[0];
+ if(hv==="topic"){const t=decodeURIComponent(h.slice(6));if(lc(t)!==lc(S.topic)){S.topic=t;S.tx=new Set()}}
+ const v=VIEWS.includes(hv)?hv:"notes";S.view=v;
  $$(".view").forEach(s=>s.hidden=s.id!=="v-"+v);
  $$("#tabs a").forEach(a=>a.setAttribute("aria-current",a.getAttribute("href")==="#"+v?"page":"false"));
+ const ta=$('#tabs a[href^="#topic"]');if(ta)ta.setAttribute("href",S.topic?"#topic/"+encodeURIComponent(S.topic):"#topic"),ta.setAttribute("aria-current",v==="topic"?"page":"false");
  const bt=$('#tabs a[href="#builds"]');bt.innerHTML="Builds"+(ST.builds.length?`<span class="n">${ST.builds.length}</span>`:"");
- ({notes:renderNotes,new:renderNew,compare:renderCompare,asc:renderAsc,builds:renderBuilds,sources:renderSources})[v]();
+ ({notes:renderNotes,new:renderNew,topic:renderTopic,compare:renderCompare,asc:renderAsc,builds:renderBuilds,sources:renderSources})[v]();
 }
 let qT=0;
 $("#q").addEventListener("input",ev=>{clearTimeout(qT);qT=setTimeout(()=>{S.q=ev.target.value;S.limit=200;renderNotes()},140)});
@@ -746,15 +950,20 @@ $("#fbtn").addEventListener("click",ev=>{const f=$("#filters");const o=f.classLi
 $("#cmpform").addEventListener("submit",ev=>{ev.preventDefault();const v=$("#cmpq").value.trim();if(!v)return;if(S.cmp.length>=3)S.cmp.shift();S.cmp.push(v);$("#cmpq").value="";saveUI();renderCompare()});
 $("#cmpclear").addEventListener("click",()=>{S.cmp=[];saveUI();renderCompare()});
 $("#scrim").addEventListener("click",closeDrawer);
-addEventListener("hashchange",()=>{closeDrawer();$("#pop").hidden=true;render();scrollTo(0,0)});
+addEventListener("hashchange",()=>{closeDrawer();gsClose();$("#pop").hidden=true;render();scrollTo(0,0)});
 addEventListener("keydown",ev=>{if(ev.key==="Escape"){if(!$("#pop").hidden)$("#pop").hidden=true;else if(!$("#drawer").hidden)closeDrawer()}
- if((ev.key==="Enter"||ev.key===" ")&&ev.target.matches&&ev.target.matches("g.an")){ev.preventDefault();nodeDrawer(ev.target.dataset.asc,ev.target.dataset.node)}});
+ if((ev.key==="Enter"||ev.key===" ")&&ev.target.matches&&ev.target.matches("g.an")){ev.preventDefault();showD({node:[ev.target.dataset.asc,ev.target.dataset.node]},false)}});
 document.addEventListener("click",ev=>{
  const t=ev.target;const c=s=>t.closest(s);let el;
  if(!c("#pop")&&!c("[data-addline],[data-addent]"))$("#pop").hidden=true;
  if(el=c("#dclose"))return closeDrawer();
- if(el=c("[data-e]"))return entityDrawer(el.dataset.e);
- if(el=c("g.an"))return nodeDrawer(el.dataset.asc,el.dataset.node);
+ if(el=c("#dback"))return dBack();
+ if(el=c("[data-e]")){ev.preventDefault();return showD({e:el.dataset.e,as:el.dataset.as||"",src:el.dataset.src||""},!!c("#drawer"))}
+ if(el=c("g.an"))return showD({node:[el.dataset.asc,el.dataset.node]},false);
+ if(el=c("[data-topic]"))return goTopic(el.dataset.topic);
+ if(el=c("[data-gotoasc]")){S.asc=el.dataset.gotoasc;saveUI();closeDrawer();if(location.hash==="#asc")render();else location.hash="#asc";return}
+ if(el=c("[data-tx]")){const k=el.dataset.tx;S.tx.has(k)?S.tx.delete(k):S.tx.add(k);return renderTopic()}
+ if(el=c("[data-gbid]")){S.bid=el.dataset.gbid;saveUI();if(location.hash==="#builds")render();else location.hash="#builds";return}
  if(el=c("[data-star]")){const e=E[+el.dataset.star];ST.stars.has(e.key)?ST.stars.delete(e.key):ST.stars.add(e.key);queueSave();
   $$(`[data-star="${e.id}"]`).forEach(b=>{b.setAttribute("aria-pressed",String(ST.stars.has(e.key)));b.closest(".ln")?.classList.toggle("starred",ST.stars.has(e.key))});if(S.view==="notes")renderFilters();return}
  if(el=c("[data-addline]")){const e=E[+el.dataset.addline];return addMenu(el,e.j||(e.n&&e.n.length===1?e.n[0]:""))}
@@ -794,6 +1003,8 @@ function acPool(){
  const add=(n,ty,st,as)=>{const k=lc(n);if(!n||seen.has(k))return;seen.add(k);pool.push({n,ty,st,as,k})};
  WEAPONS.forEach(w=>add(w[0],"weapon",null,null));
  X.forEach(x=>add(x.n,x.ty,x.st,x.as));
+ ALL_ASC().forEach(a=>add(a,"ascendancy",null,null));Object.keys(CLASSES).forEach(c=>add(c,"class",null,null));
+ TREEBY.forEach(n=>add(n[0],n[1]==="k"?"keystone":n[1]==="a"?"node":"notable",null,n[2]||null));
  return acPool.p=pool;
 }
 function acSuggest(f,q){
@@ -831,7 +1042,18 @@ function acPick(input,name){
  const parts=input.value.split(",");parts.pop();parts.push(name);
  addTerm(b,f,parts.join(","));renderBuilds();const n=$(`#in-${f}`);n&&n.focus();
 }
-document.addEventListener("input",ev=>{const t=ev.target;if(t.dataset&&t.dataset.addto)acRender(t)});
+document.addEventListener("input",ev=>{const t=ev.target;if(t.dataset&&t.dataset.addto)acRender(t);if(t.id==="gq")gsRender()});
+document.addEventListener("submit",ev=>{const f=ev.target;
+ if(f.id==="tpform"){ev.preventDefault();goTopic($("#tpq").value)}
+ if(f.id==="gsform"){ev.preventDefault();const v=$("#gq").value.trim();if(!v)return;gsPick(GS.act>=0?GS.act:0)}});
+$("#gq").addEventListener("keydown",ev=>{const ul=$("#gqlist");const open=!ul.hidden&&GS.items.length;
+ if(ev.key==="ArrowDown"||ev.key==="ArrowUp"){if(!open){gsRender();return}ev.preventDefault();const n=GS.items.length;GS.act=ev.key==="ArrowDown"?(GS.act+1)%n:(GS.act<=0?n-1:GS.act-1);
+  $$("#gqlist [data-gi]").forEach(li=>li.setAttribute("aria-selected",String(+li.dataset.gi===GS.act)));$("#gq").setAttribute("aria-activedescendant","gq-"+GS.act);$("#gq-"+GS.act)?.scrollIntoView({block:"nearest"})}
+ else if(ev.key==="Escape"&&open){ev.preventDefault();ev.stopPropagation();gsClose()}});
+$("#gq").addEventListener("focus",()=>{if($("#gq").value.trim())gsRender()});
+$("#gq").addEventListener("blur",()=>setTimeout(gsClose,150));
+$("#gqlist").addEventListener("mousedown",ev=>ev.preventDefault());
+$("#gqlist").addEventListener("click",ev=>{ev.stopPropagation();const li=ev.target.closest("[data-gi]");if(li)gsPick(+li.dataset.gi)});
 document.addEventListener("focusin",ev=>{const t=ev.target;if(t.dataset&&t.dataset.addto&&t.value.trim())acRender(t)});
 document.addEventListener("focusout",ev=>{const t=ev.target;if(t.dataset&&t.dataset.addto)setTimeout(()=>{if(document.activeElement!==t)acClose(t)},150)});
 document.addEventListener("mousedown",ev=>{const li=ev.target.closest(".ac li");if(li)ev.preventDefault()});
@@ -852,6 +1074,7 @@ document.addEventListener("keydown",ev=>{const t=ev.target;if(!(t.dataset&&t.dat
  try{
   const [n,l]=await Promise.all([fetch("data/notes.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}),fetch("data/asclayout.json").then(r=>r.ok?r.json():{}).catch(()=>({}))]);
   D=n;LAY=l;prep();$("#loading").remove();renderHead();render();
+  loadTree().then(t=>{indexTree(t);acPool.p=null});
  }catch(err){$("#loading").textContent="The patch notes data didn't load. Reload the page to try again.";$("#banner").textContent="Data failed to load."}
  initDb();
 })();

@@ -1,4 +1,4 @@
-# PoE2 1.0 League Planner
+# Super Sort Of Official FNFK Patch Notes Viewer
 
 Static site: every Path of Exile 2 1.0 patch note line, searchable, with compare and build planning.
 
