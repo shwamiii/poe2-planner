@@ -153,7 +153,10 @@ def main():
             continue
         if k not in names: added += 1
         names[k] = [clean(n["name"]), ty, a, [clean(x) for x in n.get("stats", [])]]
-    json.dump({"v": (old.get("v", "") + "," + (ver or "latest")).strip(","), "src": "GGG tree export and Path of Building TreeData", "n": names},
+    vs = [v for v in old.get("v", "").split(",") if v]
+    if (ver or "latest") not in vs:
+        vs.append(ver or "latest")
+    json.dump({"v": ",".join(vs), "src": "GGG tree export and Path of Building TreeData", "n": names},
               open(path, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print("treenames.json:", len(names), "names,", added, "new")
     print("Now bump DV in index.html so browsers fetch the new files.")
