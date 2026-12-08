@@ -37,8 +37,21 @@ Sprint Heat Remnants Remnant Leylines Exposure Daze Electrocute Overgrown Unboun
 Clarity Vitality Discipline Purity Determination Grace Wrath Anger Hatred Zealotry Malevolence Conduit Ferocity
 Execute Cull Overkill Brutality Ruthless Rally Fury Retreat Charge Charges Ward Runic Ancestral Persistent Herald
 Concentrate Concentration Overcharge Lifetap Bloodlust Brink Unleash Intensity Magnetism Multishot Rupture""".split())
-NEG = re.compile(r"\b(costs?|penalty|cooldown|taken|take|takes|less|reservation|reserves?|cast time|attack time|use time|"
-                 r"delay|requires?|required|consumes?|heat|lose|loses|loss|slower|level requirement|threshold for)\b", re.I)
+# stats where a bigger number is worse for you
+BAD = re.compile(r"\b(?:costs?|cost multiplier|penalty|(?<!enemies )take|takes|taken(?! from| as)|"
+                 r"reservation(?! efficiency)|reserves?|cast time|attack time|use time|delay|requires?|required|"
+                 r"lose|loses|loss|slower|reload time|once every|minimum time|after spending|"
+                 r"(?<!not )(?<!to not )consumes?|heat|cooldown(?! recovery| charges?| uses?)|imbued after|bypass(?:es)?)\b", re.I)
+# the stat belongs to the enemy, so its goodness flips
+ENEMY = re.compile(r"(?<!on )(?<!against )\b(?:enem(?:y|ies)|monsters?)\b[^.;,]{0,90}\b(?:take|takes|have|has|deal|deals|are)\b[^.;,]*$|"
+                   r"\b(?:applies|inflicts?)\s*$|^(?:Fully Broken Armour|Sundered Armour|Broken Armour)\b", re.I)
+# not a power change: where an item or gem sits, not how strong it is
+NEUTRAL = re.compile(r"\b(?:level requirement|requires? level|tier)\b", re.I)
+# hand-checked lines the rules get wrong (text fragment -> verdict); "" means no guess
+VERDICT_FIX = {
+    "Recover 4 Life for every 0.5": "buff",            # 8 per 1 regen vs 5 per 1 before
+    "absorb the first Hit dealing over 5%": "buff",   # easier to trigger
+}
 
 
 def load_post(arg):
@@ -141,6 +154,9 @@ def load_names():
         put(n, "unique")
     for n, g in cards["g"].items():
         put(n, "support" if g[0] == "Support" else "skill")
+        if len(n) == 3 and n[0].isupper():  # short gem names (Arc) are still names
+            ALLTY.setdefault(n, set()).add("skill")
+            names.setdefault(n, ("skill", ""))
     for n in cards["b"]:
         put(n, "base")
     return names
@@ -166,7 +182,39 @@ RANGE = re.compile(r"(?:\(" + NUM + r"[–-]" + NUM + r"\)|" + NUM + r"(?:\s*(?:
 
 
 def nums_in(s):
-    return [float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", s)]
+    """Signed numbers; a dash is a minus only at the start or after a space or bracket (40-60 is a range)."""
+    out = []
+    for m in re.finditer(r"([-–]?)(\d[\d,]*(?:\.\d+)?)", s):
+        v = float(m.group(2).replace(",", ""))
+        if m.group(1) and (m.start() == 0 or s[m.start() - 1] in " ("):
+            v = -v
+        out.append(v)
+    return out
+
+
+# "at gem levels 7-20", "at level 1", "at 20% quality", "at all levels": where a value applies, not the value
+WHERE = re.compile(r"\s*\b(?:(?:at|from)\s+(?:all\s+(?:gem\s+)?levels|(?:gem\s+)?levels?\s+\d+(?:\s*[-–]\s*\d+)?)|at\s+\d+%(?:\s*quality)?|at\s+tier\s+\d+)", re.I)
+FILL = set("to and both at all gem level levels seconds second metres metre m ms s per of the a".split())
+
+
+def unit_of(s):
+    m = re.search(r"%|second|metre|\bm\b|ms\b", s)
+    return {"second": "s", "metre": "m", "m": "m"}.get(m.group(0), m.group(0)) if m else ""
+
+
+def judge(pre, post, d):
+    """buff/nerf for a value moving d (up/down), from the words around it."""
+    bad = bool(BAD.search(pre[-60:] + " " + post))
+    if re.search(r"\blose\b[^.]*\bfor\s*$", pre):          # "lose Combo if ... for 6 seconds": longer is kinder
+        bad = False
+    if re.search(r"\b(?:after|every)\s*$", pre):           # "fully Imbued after 4 seconds", "every 1-2 times"
+        bad = not re.search(r"\b(?:destroyed|expires?|removed|ends?)\s+after\s*$", pre)  # "destroyed after +5 Hits"
+    if re.match(r"\s*%?\s*(?:less|reduced|shorter|lower)\b", post, re.I):  # "20% reduced X" flips X
+        bad = not bad
+    if ENEMY.search(pre):
+        bad = not bad
+    good = d == "up"
+    return ("nerf" if good else "buff") if bad else ("buff" if good else "nerf")
 
 
 def prev_changes(t):
@@ -175,35 +223,77 @@ def prev_changes(t):
     for m in re.finditer(r"\(?previously:?\s+([^)]*?)\)|\(([^)]*?)\s+previously\)", t):
         before = (m.group(1) or m.group(2) or "").strip().rstrip(".")
         head = t[:m.start()]
-        cut = max(head.rfind("(previously"), head.rfind(". "), head.rfind("; "))
+        cut = max(head.rfind(")"), head.rfind(". "), head.rfind("; "))
         clause = head[cut + 1:] if cut >= 0 else head
         after = ""
-        bm = RANGE.search(before)
-        if bm and re.match(r"^[^A-Za-z]*" + re.escape(bm.group(0).strip()), before.strip()) or (bm and len(before) < 25):
-            cands = [x for x in RANGE.finditer(clause)]
-            if cands:
-                after = cands[-1].group(0).strip()
         d = g = ""
-        if after:
-            a, b = nums_in(after), nums_in(bm.group(0))
-            if a and b:
-                av, bv = max(a, key=abs), max(b, key=abs)
-                if av != bv:
-                    d = "up" if av > bv else "down"
-                    neg = bool(NEG.search(clause[-90:]))
-                    g = ("buff" if d == "up" else "nerf") if not neg else ("nerf" if d == "up" else "buff")
+        bclean = WHERE.sub("", before).strip()
+        bm = RANGE.search(bclean)
+        if bm:
+            cl = WHERE.sub("", clause)
+            # same stat? every word left in "before" must already be in the clause
+            extra = [w for w in re.findall(r"[A-Za-z]+", bclean.replace(bm.group(0), " ")) if w.lower() not in FILL]
+            words = set(re.findall(r"[a-z]+", cl.lower()))
+            same = all(w.lower() in words for w in extra)
+            cands = list(RANGE.finditer(cl))
+            bu = unit_of(bm.group(0)) or unit_of(bclean)
+            if bu:
+                fit = [c for c in cands if unit_of(c.group(0)) in (bu, "")]
+                cands = [c for c in fit if unit_of(c.group(0)) == bu] or fit
+            if cands:
+                c = cands[-1]
+                after = c.group(0).strip()
+                a, b = nums_in(after), nums_in(bm.group(0))
+                if a and b and same and not NEUTRAL.search(cl[max(0, c.start() - 40):c.start()] + " " + bclean):
+                    av, bv = sum(a) / len(a), sum(b) / len(b)
+                    if av != bv:
+                        d = "up" if av > bv else "down"
+                        g = judge(cl[:c.start()], cl[c.end():], d)
         out.append([before, after, d, g])
     return out
 
 
-def overall(ps):
+def overall(ps, t=""):
+    for frag, v in VERDICT_FIX.items():
+        if frag in t:
+            return v or ""
+    m = re.search(r"\b[Tt]his is a (buff|nerf)\b", t)
+    if m:
+        return m.group(1)
     gs = {p[3] for p in ps if p[3]}
     return "mixed" if len(gs) > 1 else (gs.pop() if gs else "")
+
+
+def ukey(t):
+    t = re.sub(r"^\(NEW\)\s*", "", t)
+    t = re.sub(r"\.\s*\(previously [^)]*\)\s*$", ".", t)
+    return re.sub(r"[^a-z0-9]", "", t.lower())
 
 
 def main():
     post, pid = load_post(sys.argv[1] if len(sys.argv) > 1 else None)
     rows = lines(post["content"])
+    # GGG edits the body in place and repeats the edits in a changelog at the end: drop the changelog
+    # (so nothing is counted twice) but remember its lines to tag the body lines they changed
+    upd, label = {}, ""
+    for ci, (k, d, t) in enumerate(rows):
+        if k in ("H2", "H3") and re.match(r"Updated Patch Notes", t, re.I):
+            for k2, d2, t2 in rows[ci + 1:]:
+                m = re.match(r"Updates? for (.+?):?$", t2)
+                if k2 == "P" and m:
+                    label = m.group(1)
+                elif k2 == "LI":
+                    upd[ukey(t2)] = label
+            rows = rows[:ci]
+            break
+
+    def updated(*ts):
+        for t in ts:
+            bk = ukey(t)
+            for ck, lab in upd.items():
+                if bk == ck or (len(bk) >= 20 and bk in ck) or (len(ck) >= 20 and ck in bk):
+                    return lab
+        return ""
     names = load_names()
     asc_names = sorted({v[1] for v in names.values() if v[1]})
     asc_key = {re.sub(r"\W", "", a).lower(): a for a in asc_names}
@@ -365,9 +455,12 @@ def main():
             e["n"] = list(dict.fromkeys(allf))
         if ps:
             e["p"] = ps
-            g = overall(ps)
+            g = overall(ps, t + " " + " ".join(kids or []))
             if g:
                 e["g"] = g
+        u = updated(t, *([] if split_kids else kids))
+        if u:
+            e["u"] = u
         entries.append(e)
         if split_kids:
             parent = subj or (found[0] if found else None)
@@ -389,9 +482,11 @@ def main():
                 cps = prev_changes(x)
                 if cps:
                     ce["p"] = cps
-                    g = overall(cps)
+                    g = overall(cps, x)
                     if g:
                         ce["g"] = g
+                if updated(x):
+                    ce["u"] = updated(x)
                 entries.append(ce)
         i = j
 
@@ -447,6 +542,9 @@ def main():
     created = (post.get("createTime") or "")[:10] or date.today().isoformat()
     meta = {"label": post.get("title") or "Official patch notes", "url": PAGE.format(post.get("id") or pid or "683"),
             "lines": len(entries), "status": "official", "date": created}
+    labs = list(dict.fromkeys(l for l in upd.values() if l))
+    if labs:
+        meta["updated"] = labs
     out = {"meta": meta, "secs": secs, "entries": entries, "entities": ent_list, "counts": counts}
     with open(os.path.join(DATA, "notes.json"), "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))

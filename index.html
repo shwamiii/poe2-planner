@@ -145,6 +145,8 @@ mark{background:var(--brass-soft);color:inherit;border-radius:3px;padding:0 1px}
 .nc b{font-weight:600}
 .nc.n-up b::after{content:" ▲";font-size:10px;color:var(--muted)}
 .nc.n-down b::after{content:" ▼";font-size:10px;color:var(--muted)}
+.nc.v-buff b{color:var(--ok)}.nc.v-nerf b{color:var(--rm)}
+.gb.upd{color:var(--muted);border:1px solid var(--line, currentColor)}
 .grp{display:grid;gap:8px;margin-bottom:22px}
 .grp>h3{font:600 15px/1.2 var(--f-body);color:var(--muted);display:flex;gap:8px;align-items:baseline;position:sticky;top:46px;background:var(--bg);padding:8px 0;z-index:2}
 .grp>h3 b{color:var(--fg);font-size:17px}
@@ -513,12 +515,12 @@ function fmt(text,terms=[],e=null){
  }).join("");
 }
 function numChips(e){if(!e.p)return"";const c=e.p.filter(p=>p[2]);if(!c.length)return"";
- return `<div class="nums">${c.map(p=>`<span class="nc ${p[2]?"n-"+p[2]:""}"><s>${esc(p[0])}</s> → <b>${esc(p[1])}</b></span>`).join("")}</div>`}
+ return `<div class="nums">${c.map(p=>`<span class="nc ${p[2]?"n-"+p[2]:""} ${p[3]?"v-"+p[3]:""}"><s>${esc(p[0])}</s> → <b>${esc(p[1])}</b></span>`).join("")}</div>`}
 function where(e){return [esc(CATS[e.c]||e.sec),...[e.b,e.bb].filter(Boolean).map(n=>`<button class="wl" data-e="${esc(n.split(" — ")[0])}">${esc(n)}</button>`)].join(" › ")}
 function lineHTML(e,terms=[],compact=false){
  const st=ST.stars.has(e.key);
  return `<article class="ln${st?" starred":""}" data-id="${e.id}">
-  <div class="lh"><span class="kb k-${e.k}">${KINDS[e.k]||e.k}</span>${e.g?`<span class="gb g-${e.g}" title="Guessed from the before and after numbers. Check the line.">${GUESS[e.g]}</span>`:""}<span class="where">${compact?"":where(e)}</span>
+  <div class="lh"><span class="kb k-${e.k}">${KINDS[e.k]||e.k}</span>${e.g?`<span class="gb g-${e.g}" title="Guessed from the before and after numbers. Check the line.">${GUESS[e.g]}</span>`:""}${e.u?`<span class="gb upd" title="Added or changed when GGG updated the notes on ${esc(e.u)}">Updated ${esc(e.u)}</span>`:""}<span class="where">${compact?"":where(e)}</span>
   <button class="ib star" data-star="${e.id}" aria-pressed="${st}" aria-label="${st?"Unstar":"Star"} this line" title="Star">★</button>
   <button class="ib" data-addline="${e.id}" aria-label="Add to a build" title="Add to a build">＋</button></div>
   <p class="lt">${fmt(e.t,terms,e)}</p>
@@ -652,9 +654,9 @@ function analyze(e,re){
   const chunk=cut(s.slice(prev,m.index));prev=m.index+m[0].length;
   const before=m[1].trim();
   if(!re.test(lc(chunk))){if(re.test(lc(before)))r.lost=true;continue}const nums=chunk.match(/[-+]?\d+(?:\.\d+)?%?/g);const after=nums?nums[nums.length-1]:"";
-  let g="";const p=(e.p||[]).findIndex((q,k)=>!used.has(k)&&q[0]===before);if(p>=0){used.add(p);g=e.p[p][3]||""}
-  if(!g&&after){const a=parseFloat(after),b=parseFloat(before);if(!isNaN(a)&&!isNaN(b)&&a!==b){g=(a>b)!==INVERSE.test(lc(chunk))?"buff":"nerf"}}
-  r.nums.push({before,after,g,clause:chunk.trim()});
+  /* the verdict comes only from the build script, which checks the two values are the same stat */
+  let g="",aft=after;const p=(e.p||[]).findIndex((q,k)=>!used.has(k)&&q[0]===before);if(p>=0){used.add(p);g=e.p[p][3]||"";aft=e.p[p][1]||after}
+  r.nums.push({before,after:aft,g,clause:chunk.trim()});
  }
  for(const m of l.matchAll(/no longer ([^.;()]*)/g))if(re.test(m[1])){if(INVERSE.test(m[1]))r.pen=true;else r.lost=true}
  for(const m of l.matchAll(/\bremoved ([^.;()]*)/g))if(re.test(m[1])){if(INVERSE.test(m[1]))r.pen=true;else r.lost=true}
@@ -870,7 +872,7 @@ function addTerm(b,f,raw){const parts=raw.split(",").map(s=>s.trim()).filter(Boo
 function fieldFor(name){const x=entOf(name);const ty=x&&x.ty;if(ty==="skill")return"skills";if(ty==="support"||ty==="lineage")return"supports";if(ty==="unique")return"uniques";if(["node","passive","keystone","notable"].includes(ty))return"passives";if(ty==="base"||WMAP.has(lc(name)))return"weapons";if(TREEBY.has(lc(name)))return"passives";return"keywords"}
 
 /* ---------- Path of Building import ---------- */
-const DV="20261208i"; /* bump when a data file changes so browsers fetch the new copy */
+const DV="20261208j"; /* bump when a data file changes so browsers fetch the new copy */
 let TREE=null;
 async function loadTree(){if(!TREE)TREE=await fetch("data/treenames.json?v="+DV).then(r=>r.ok?r.json():{n:{}}).catch(()=>({n:{}}));return TREE}
 async function pobDoc(raw){
@@ -1186,8 +1188,9 @@ function renderSources(){
   <h3>How lines are labelled</h3>
   <ul>
    <li><b>New, Removed, Reworked, Renamed, Changed</b> come from the line's own wording ("Added", "Removed", "Reworked", "renamed").</li>
-   <li><b>Likely buff / Likely nerf</b> is an automatic guess from the before and after numbers, flipped for costs, cooldowns, reservations, requirements and "less" or "reduced" stats. It's often right and sometimes wrong, so read the line.</li>
-   <li><b>Before → after chips</b> pair "(previously X)" with the nearest number before it. Check the line when it holds several numbers.</li>
+   <li><b>Likely buff / Likely nerf</b> is an automatic guess from the before and after numbers. It is only made when both numbers are the same stat: "20% more Area (previously 50% reduced mana cost)" gets no guess. It is flipped for stats where more is worse (costs, cooldowns, attack and cast time, reservation, requirements, damage taken, penalties), for "less", "reduced" and "shorter", and for stats on enemies ("Enemies take 20% increased damage"). Level and tier changes get no guess. "This is a buff" in the notes wins. It's usually right, so still read the line.</li>
+   <li><b>Before → after chips</b> pair "(previously X)" with the matching number before it, ignoring "at gem level 20" and similar. The new value is green for a likely buff and red for a likely nerf.</li>
+   <li><b>Updated</b> marks lines GGG added or changed after the notes went up, from the changelog at the bottom of the post.</li>
    <li>Names in bold become links. A name is filed under the line it starts, or the list of names that opens it.</li>
   </ul>
   <h3>Your data</h3>
